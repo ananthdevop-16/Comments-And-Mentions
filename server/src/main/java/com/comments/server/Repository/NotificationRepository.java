@@ -1,0 +1,59 @@
+package com.comments.server.Repository;
+
+import com.comments.server.Entity.Notification;
+import com.comments.server.enums.NotificationChannel;
+import com.comments.server.enums.NotificationStatus;
+
+import jakarta.persistence.LockModeType;
+
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
+import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+import org.springframework.data.domain.Pageable;
+
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Optional;
+
+public interface NotificationRepository
+        extends JpaRepository<Notification, Long>,
+        JpaSpecificationExecutor<Notification> {
+
+    boolean existsByComment_IdAndUser_IdAndChannel(
+            Long commentId,
+            Long userId,
+            NotificationChannel channel
+    );
+
+    Optional<Notification>
+    findByComment_IdAndUser_IdAndChannel(
+            Long commentId,
+            Long userId,
+            NotificationChannel channel
+    );
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("""
+        SELECT n
+        FROM Notification n
+        WHERE n.id = :id
+        """)
+    Optional<Notification> findByIdForUpdate(
+            @Param("id") Long id
+    );
+
+    @Query("""
+        SELECT n.id
+        FROM Notification n
+        WHERE n.status = :status
+        AND n.updatedAt < :cutoff
+        ORDER BY n.updatedAt ASC, n.id ASC
+        """)
+    List<Long> findStuckNotificationIds(
+            @Param("status") NotificationStatus status,
+            @Param("cutoff") LocalDateTime cutoff,
+            Pageable pageable
+    );
+}
