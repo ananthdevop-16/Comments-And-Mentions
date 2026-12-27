@@ -12,7 +12,13 @@ import lombok.NoArgsConstructor;
 @Setter
 @NoArgsConstructor
 @Table(
-        name = "item"
+        name = "item",
+        uniqueConstraints = {
+                @UniqueConstraint(
+                        name = "uk_item_type_id",
+                        columnNames = {"type", "id"}
+                )
+        }
 )
 public class Item {
 
