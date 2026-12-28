@@ -1,15 +1,12 @@
 package com.comments.server.Service;
 
 import com.comments.server.Security.CurrentUser;
-import com.comments.server.dto.response.PageResponse;
-import com.comments.server.dto.response.AuthorResponse;
+import com.comments.server.dto.response.*;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Page;
-import com.comments.server.dto.response.CommentResponse;
 import org.springframework.data.domain.PageRequest;
 import com.comments.server.dto.request.CreateCommentRequest;
 
-import com.comments.server.dto.response.CreateCommentResponse;
 import com.comments.server.dto.request.UpdateCommentRequest;
 
 import com.comments.server.Exception.CommentAccessDeniedException;
@@ -44,7 +41,7 @@ import java.util.Map;
 import java.util.HashMap;
 @Service
 @RequiredArgsConstructor
-@Transactional(readOnly = true)
+@Transactional
 public class CommentService {
 
     private final CommentRepository commentRepository;
@@ -55,6 +52,7 @@ public class CommentService {
 
     private final CurrentUser currentUser;
 
+    private final MentionService mentionService;
 
     @Transactional
     public CreateCommentResponse createComment(
@@ -122,6 +120,9 @@ public class CommentService {
                 commentRepository.save(comment);
 
 
+        List<MentionResponse> mentions =
+                mentionService.createMentions(savedComment);
+
         // 6. Build response
 
         return CreateCommentResponse.builder()
@@ -131,7 +132,7 @@ public class CommentService {
                                 ? null
                                 : savedComment.getParent().getId()
                 )
-                .mentions(List.of())
+                .mentions(mentions)
                 .build();
     }
 
@@ -416,6 +417,7 @@ public class CommentService {
 
         commentRepository.flush();
 
+        mentionService.synchronizeMentions(comment);
 
         // 8. Return updated response
 
@@ -451,6 +453,8 @@ public class CommentService {
         // 5. Flush changes to database
 
         commentRepository.flush();
+
+        mentionService.removeMentions(commentId);
     }
 
     private void validateOwnership(Comment comment) {
