@@ -47,8 +47,8 @@ public interface CommentRepository
         WHERE c.root.id IN :rootIds
         ORDER BY c.createdAt ASC, c.id ASC
         """)
-    List<Comment> findDescendantsByRootIds(
-            @Param("rootIds") Collection<Long> rootIds
+    List<Comment> findAllRepliesByRootIds(
+            @Param("rootIds") List<Long> rootIds
     );
 
     @Query("""

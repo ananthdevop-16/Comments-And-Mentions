@@ -1,7 +1,7 @@
 USE comments_mentions;
 
 -- 1. App User
-CREATE TABLE app_user IF NOT EXISTS(
+CREATE TABLE IF NOT EXISTS app_user (
     id BIGINT AUTO_INCREMENT PRIMARY KEY,
     username VARCHAR(100) NOT NULL,
     display_name VARCHAR(150) NOT NULL,
@@ -17,7 +17,7 @@ CREATE TABLE app_user IF NOT EXISTS(
 
 
 -- 2. Item
-CREATE TABLE item IF NOT EXISTS(
+CREATE TABLE IF NOT EXISTS item (
     id BIGINT AUTO_INCREMENT PRIMARY KEY,
     type VARCHAR(30) NOT NULL,
     title VARCHAR(255) NOT NULL,
@@ -28,7 +28,7 @@ CREATE TABLE item IF NOT EXISTS(
 
 
 -- 3. Comment
-CREATE TABLE comment IF NOT EXISTS(
+CREATE TABLE IF NOT EXISTS comment (
     id BIGINT AUTO_INCREMENT PRIMARY KEY,
     item_type VARCHAR(30) NOT NULL,
     item_id BIGINT NOT NULL,
@@ -80,7 +80,7 @@ CREATE TABLE comment IF NOT EXISTS(
 
 
 -- 4. Mention
-CREATE TABLE mention IF NOT EXISTS(
+CREATE TABLE IF NOT EXISTS mention (
     id BIGINT AUTO_INCREMENT PRIMARY KEY,
     comment_id BIGINT NOT NULL,
     user_id BIGINT NOT NULL,
@@ -99,7 +99,7 @@ CREATE TABLE mention IF NOT EXISTS(
 
 
 -- 5. Notification
-CREATE TABLE notification IF NOT EXISTS(
+CREATE TABLE IF NOT EXISTS notification (
     id BIGINT AUTO_INCREMENT PRIMARY KEY,
     comment_id BIGINT NOT NULL,
     user_id BIGINT NOT NULL,
@@ -161,7 +161,7 @@ CREATE TABLE notification IF NOT EXISTS(
 
 
 -- 6. Notification Template
-CREATE TABLE notification_template IF NOT EXISTS (
+CREATE TABLE IF NOT EXISTS notification_template (
     id BIGINT AUTO_INCREMENT PRIMARY KEY,
     name VARCHAR(100) NOT NULL,
     subject VARCHAR(255) NOT NULL,
