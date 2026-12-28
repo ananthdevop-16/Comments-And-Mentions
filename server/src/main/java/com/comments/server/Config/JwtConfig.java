@@ -63,7 +63,7 @@ public class JwtConfig {
                 new DelegatingOAuth2TokenValidator<>(
                         timestampValidator,
                         issuerValidator,
-                        this::validateRequiredClaims
+                        jwt -> validateRequiredClaims(jwt, jwtProperties.getExpirationSeconds())
                 );
 
         decoder.setJwtValidator(validator);
@@ -73,7 +73,7 @@ public class JwtConfig {
 
 
     private OAuth2TokenValidatorResult validateRequiredClaims(
-            Jwt jwt
+            Jwt jwt, long maxLifetimeSeconds
     ) {
 
         Instant issuedAt = jwt.getIssuedAt();
@@ -93,6 +93,10 @@ public class JwtConfig {
 
         if (!expiresAt.isAfter(issuedAt)) {
             return invalidToken("Invalid token expiration");
+        }
+
+        if (Duration.between(issuedAt, expiresAt).compareTo(Duration.ofSeconds(maxLifetimeSeconds)) > 0) {
+            return invalidToken("Token lifetime exceeds configured maximum");
         }
 
         String subject = jwt.getSubject();
