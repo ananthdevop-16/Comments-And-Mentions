@@ -12,8 +12,11 @@ import com.comments.server.dto.request.UpdateCommentRequest;
 import com.comments.server.Exception.CommentAccessDeniedException;
 import com.comments.server.Exception.CommentDeletedException;
 import com.comments.server.Exception.CommentVersionConflictException;
+import com.comments.server.event.NotificationCreatedEvent;
+import org.springframework.context.ApplicationEventPublisher;
 
-import java.util.Objects;
+import java.util.*;
+
 import com.comments.server.Entity.AppUser;
 import com.comments.server.Entity.Comment;
 
@@ -36,12 +39,10 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
-import java.util.List;
-import java.util.Map;
-import java.util.HashMap;
+
 @Service
 @RequiredArgsConstructor
-@Transactional
+@Transactional(readOnly = true)
 public class CommentService {
 
     private final CommentRepository commentRepository;
@@ -53,6 +54,10 @@ public class CommentService {
     private final CurrentUser currentUser;
 
     private final MentionService mentionService;
+
+    private final NotificationService notificationService;
+
+    private final ApplicationEventPublisher eventPublisher;
 
     @Transactional
     public CreateCommentResponse createComment(
@@ -120,11 +125,24 @@ public class CommentService {
                 commentRepository.save(comment);
 
 
-        List<MentionResponse> mentions =
+        List<AppUser> mentionedUsers =
                 mentionService.createMentions(savedComment);
 
-        // 6. Build response
+        //Create notification records
+        List<Long> notificationIds =
+                notificationService.createNotifications(
+                        savedComment,
+                        mentionedUsers
+                );
 
+        publishNotificationEvents(notificationIds);
+        // Convert mentioned users into response DTOs
+        List<MentionResponse> mentions =
+                mentionedUsers.stream()
+                        .map(this::toMentionResponse)
+                        .toList();
+
+        // 6. Build response
         return CreateCommentResponse.builder()
                 .id(savedComment.getId())
                 .parentId(
@@ -417,9 +435,28 @@ public class CommentService {
 
         commentRepository.flush();
 
-        mentionService.synchronizeMentions(comment);
+        List<AppUser> newlyMentionedUsers = mentionService.synchronizeMentions(comment);
 
-        // 8. Return updated response
+        // Retrieve all active mentioned user IDs for the particular comment
+        Set<Long> activeMentionUserIds =
+                mentionService.getMentionedUserIds(commentId);
+
+        // 5. Cancel notifications for removed mentions
+        notificationService.cancelRemovedMentionNotifications(
+                commentId,
+                activeMentionUserIds
+        );
+
+        // 8. Create notifications for newly mentioned users
+        List<Long> notificationIds =
+                notificationService.createNotifications(
+                        comment,
+                        newlyMentionedUsers
+                );
+
+        publishNotificationEvents(notificationIds);
+
+        // 9. Return updated response
 
         return toCommentResponse(comment);
     }
@@ -455,6 +492,11 @@ public class CommentService {
         commentRepository.flush();
 
         mentionService.removeMentions(commentId);
+
+        // 6. Cancel all pending notifications
+        notificationService.cancelCommentNotifications(
+                commentId
+        );
     }
 
     private void validateOwnership(Comment comment) {
@@ -495,5 +537,28 @@ public class CommentService {
                     "Cannot reply to a deleted comment"
             );
         }
+    }
+
+    private void publishNotificationEvents(
+            List<Long> notificationIds
+    ) {
+
+        for (Long notificationId : notificationIds) {
+
+            eventPublisher.publishEvent(
+                    new NotificationCreatedEvent(
+                            notificationId
+                    )
+            );
+        }
+    }
+
+    private MentionResponse toMentionResponse(AppUser user) {
+
+        return new MentionResponse(
+                user.getId(),
+                user.getUsername(),
+                user.getDisplayName()
+        );
     }
 }

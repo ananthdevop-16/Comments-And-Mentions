@@ -30,12 +30,15 @@ public class MentionService {
     private final MentionRepository mentionRepository;
 
     //Store mentions when creating a comment
-    public List<MentionResponse> createMentions(
-            Comment comment
-    ) {
+    public List<AppUser> createMentions(Comment comment) {
 
         List<AppUser> users =
                 resolveMentionedUsers(comment.getBody());
+
+        if (users.isEmpty()) {
+
+            return List.of();
+        }
 
         List<Mention> mentions = new ArrayList<>();
 
@@ -46,9 +49,7 @@ public class MentionService {
 
         mentionRepository.saveAll(mentions);
 
-        return users.stream()
-                .map(this::toMentionResponse)
-                .toList();
+        return users;
     }
 
     //Add new mentions and remove outdated mentions during editing
@@ -155,6 +156,22 @@ public class MentionService {
         mentionRepository.deleteByComment_Id(commentId);
     }
 
+    public Set<Long> getMentionedUserIds(Long commentId) {
+
+        List<Mention> mentions =
+                mentionRepository.findAllByCommentId(commentId);
+
+        Set<Long> userIds = new HashSet<>();
+
+        for (Mention mention : mentions) {
+
+            userIds.add(
+                    mention.getUser().getId()
+            );
+        }
+
+        return userIds;
+    }
     //Convert an AppUser entity into a response DTO
     private MentionResponse toMentionResponse(
             AppUser user
