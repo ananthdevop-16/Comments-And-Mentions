@@ -34,6 +34,20 @@ public interface NotificationRepository
             NotificationChannel channel
     );
 
+    List<Notification> findAllByComment_IdAndStatus(
+            Long commentId,
+            NotificationStatus status
+    );
+
+    List<Notification> findAllByComment_Id(
+            Long commentId
+    );
+
+    List<Notification> findAllByComment_IdAndChannel(
+            Long commentId,
+            NotificationChannel channel
+    );
+
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("""
         SELECT n
