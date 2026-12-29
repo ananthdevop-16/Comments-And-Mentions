@@ -225,10 +225,18 @@ public class GlobalExceptionalHandler {
             MethodArgumentTypeMismatchException ex
     ) {
 
-        return buildResponse(
-                HttpStatus.BAD_REQUEST,
-                "Invalid value for parameter: " + ex.getName()
+        String message = "Invalid value for parameter: "
+                + ex.getName();
+
+        ErrorResponse response = new ErrorResponse(
+                HttpStatus.BAD_REQUEST.value(),
+                message,
+                List.of()
         );
+
+        return ResponseEntity
+                .status(HttpStatus.BAD_REQUEST)
+                .body(response);
     }
 
 
@@ -316,6 +324,54 @@ public class GlobalExceptionalHandler {
                 ex.getMessage()
         );
     }
+
+    @ExceptionHandler(NotificationTemplateNotFoundException.class)
+    public ResponseEntity<ErrorResponse> handleTemplateNotFound(
+            NotificationTemplateNotFoundException ex
+    ) {
+
+        ErrorResponse response = new ErrorResponse(
+                HttpStatus.NOT_FOUND.value(),
+                ex.getMessage(),
+                List.of()
+        );
+
+        return ResponseEntity
+                .status(HttpStatus.NOT_FOUND)
+                .body(response);
+    }
+
+    @ExceptionHandler(InvalidNotificationFilterException.class)
+    public ResponseEntity<ErrorResponse> handleInvalidNotificationFilter(
+            InvalidNotificationFilterException ex
+    ) {
+
+        ErrorResponse response = new ErrorResponse(
+                HttpStatus.BAD_REQUEST.value(),
+                ex.getMessage(),
+                List.of()
+        );
+
+        return ResponseEntity
+                .status(HttpStatus.BAD_REQUEST)
+                .body(response);
+    }
+
+    @ExceptionHandler(InvalidTemplateException.class)
+    public ResponseEntity<ErrorResponse> handleInvalidTemplate(
+            InvalidTemplateException ex
+    ) {
+
+        ErrorResponse response = new ErrorResponse(
+                HttpStatus.BAD_REQUEST.value(),
+                ex.getMessage(),
+                List.of()
+        );
+
+        return ResponseEntity
+                .status(HttpStatus.BAD_REQUEST)
+                .body(response);
+    }
     // 500 - Unexpected server errors
 
     @ExceptionHandler(Exception.class)
@@ -330,7 +386,6 @@ public class GlobalExceptionalHandler {
                 "An unexpected error occurred"
         );
     }
-
 
     // Reusable response builder
 

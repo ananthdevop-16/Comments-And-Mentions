@@ -65,6 +65,7 @@ public class SecurityConfig {
                         ).hasRole("ADMIN")
 
                         .requestMatchers(
+                                "/api/items",
                                 "/api/items/**",
                                 "/api/comments/**",
                                 "/api/users"
