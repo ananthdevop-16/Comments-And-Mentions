@@ -1,7 +1,10 @@
 package com.comments.server.event;
 
+import com.comments.server.publisher.NotificationPublisher;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
+import org.springframework.amqp.AmqpException;
 import org.springframework.stereotype.Component;
 
 import org.springframework.transaction.event.TransactionPhase;
@@ -10,7 +13,10 @@ import org.springframework.transaction.event.TransactionalEventListener;
 
 @Component
 @Slf4j
+@RequiredArgsConstructor
 public class NotificationEventListener {
+
+    private final NotificationPublisher notificationPublisher;
 
     @TransactionalEventListener(
             phase = TransactionPhase.AFTER_COMMIT
@@ -19,11 +25,22 @@ public class NotificationEventListener {
             NotificationCreatedEvent event
     ) {
 
-        log.info(
-                "Notification committed. Ready for publishing: {}",
-                event.notificationId()
-        );
+        Long notificationId = event.notificationId();
 
-        // RabbitMQ publishing will be implemented on future.
+        try {
+
+            notificationPublisher.publishNotification(
+                    notificationId
+            );
+
+        } catch (AmqpException ex) {
+
+            log.error(
+                    "Failed to publish notification {}. "
+                            + "Notification remains available for recovery.",
+                    notificationId,
+                    ex
+            );
+        }
     }
 }

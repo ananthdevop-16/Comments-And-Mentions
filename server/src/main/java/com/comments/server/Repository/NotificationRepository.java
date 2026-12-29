@@ -58,14 +58,16 @@ public interface NotificationRepository
             @Param("id") Long id
     );
 
+    //Only notifications with QUEUED status are eligible for recovery and
+    //Only notifications that have not been updated recently are selected. Older notifications receive priority
     @Query("""
         SELECT n.id
         FROM Notification n
-        WHERE n.status = :status
+        WHERE n.status = :status 
         AND n.updatedAt < :cutoff
         ORDER BY n.updatedAt ASC, n.id ASC
         """)
-    List<Long> findStuckNotificationIds(
+    List<Long> findRecoverableNotificationIds(
             @Param("status") NotificationStatus status,
             @Param("cutoff") LocalDateTime cutoff,
             Pageable pageable
