@@ -384,7 +384,7 @@ public class CommentService {
 
         // 1. Retrieve comment
 
-        Comment comment = findComment(commentId);
+        Comment comment = findCommentForUpdate(commentId);
 
 
         // 2. Validate ownership
@@ -460,13 +460,23 @@ public class CommentService {
 
         return toCommentResponse(comment);
     }
+    private Comment findCommentForUpdate(Long commentId) {
+
+        return commentRepository
+                .findByIdForUpdate(commentId)
+                .orElseThrow(
+                        () -> new CommentNotFoundException(
+                                commentId
+                        )
+                );
+    }
 
     @Transactional
     public void deleteComment(Long commentId) {
 
         // 1. Retrieve comment
 
-        Comment comment = findComment(commentId);
+        Comment comment = findCommentForUpdate(commentId);
 
 
         // 2. Validate ownership

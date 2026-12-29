@@ -24,6 +24,18 @@ public class RabbitMQConfig {
             "notification.email";
 
 
+    public static final String RETRY_EXCHANGE =
+            "notification.retry.exchange";
+
+    public static final String EMAIL_RETRY_QUEUE =
+            "notification.email.retry.queue";
+
+    public static final String EMAIL_RETRY_ROUTING_KEY =
+            "notification.email.retry";
+
+    public static final int RETRY_DELAY_MS = 30_000;
+
+
     @Bean
     public DirectExchange notificationExchange() {
 
@@ -31,7 +43,7 @@ public class RabbitMQConfig {
                 NOTIFICATION_EXCHANGE,
                 true,
                 false
-        );//Exchange is not automatically deleted when bindings disappear
+        );
     }
 
 
@@ -46,19 +58,59 @@ public class RabbitMQConfig {
 
     @Bean
     public Binding emailBinding(
-            @Qualifier("emailQueue") Queue emailQueue,
+            @Qualifier("emailQueue")
+            Queue emailQueue,
+
             @Qualifier("notificationExchange")
             DirectExchange notificationExchange
     ) {
 
         return BindingBuilder
                 .bind(emailQueue)
-                .to(notificationExchange) //binds queue with the exchange along with the routing key
+                .to(notificationExchange)
                 .with(EMAIL_ROUTING_KEY);
     }
 
-    //RabbitMQ transports messages as bytes. It does not directly understand Java objects
-    //message converter converts Java objects into JSON bytes during publishing and converts JSON back into Java objects during consumption.
+
+    @Bean
+    public DirectExchange retryExchange() {
+
+        return new DirectExchange(
+                RETRY_EXCHANGE,
+                true,
+                false
+        );
+    }
+
+
+    @Bean
+    public Queue emailRetryQueue() {
+
+        return QueueBuilder
+                .durable(EMAIL_RETRY_QUEUE)
+                .ttl(RETRY_DELAY_MS)
+                .deadLetterExchange(NOTIFICATION_EXCHANGE)
+                .deadLetterRoutingKey(EMAIL_ROUTING_KEY)
+                .build();
+    }
+
+
+    @Bean
+    public Binding emailRetryBinding(
+            @Qualifier("emailRetryQueue")
+            Queue emailRetryQueue,
+
+            @Qualifier("retryExchange")
+            DirectExchange retryExchange
+    ) {
+
+        return BindingBuilder
+                .bind(emailRetryQueue)
+                .to(retryExchange)
+                .with(EMAIL_RETRY_ROUTING_KEY);
+    }
+
+
     @Bean
     public MessageConverter messageConverter() {
 

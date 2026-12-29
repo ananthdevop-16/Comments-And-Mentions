@@ -72,4 +72,26 @@ public interface NotificationRepository
             @Param("cutoff") LocalDateTime cutoff,
             Pageable pageable
     );
+
+    @Query("""
+        SELECT n.comment.id
+        FROM Notification n
+        WHERE n.id = :notificationId
+        """)
+    Optional<Long> findCommentIdByNotificationId(
+            @Param("notificationId") Long notificationId
+    );
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("""
+        SELECT n
+        FROM Notification n
+        WHERE n.comment.id = :commentId
+        AND n.status = :status
+        ORDER BY n.id ASC
+        """)
+    List<Notification> findAllByCommentIdAndStatusForUpdate(
+            @Param("commentId") Long commentId,
+            @Param("status") NotificationStatus status
+    );
 }
