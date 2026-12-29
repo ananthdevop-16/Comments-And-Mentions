@@ -3,7 +3,9 @@ package com.comments.server.Repository;
 import com.comments.server.Entity.Comment;
 import com.comments.server.enums.ItemType;
 
+import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.data.domain.Page;
@@ -59,5 +61,15 @@ public interface CommentRepository
         """)
     Optional<Comment> findByIdWithAuthor(
             @Param("id") Long id
+    );
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("""
+        SELECT c
+        FROM Comment c
+        WHERE c.id = :commentId
+        """)
+    Optional<Comment> findByIdForUpdate(
+            @Param("commentId") Long commentId
     );
 }

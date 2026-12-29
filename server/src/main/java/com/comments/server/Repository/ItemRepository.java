@@ -11,7 +11,7 @@ import org.springframework.data.jpa.repository.Query;
 import java.util.Optional;
 
 public interface ItemRepository extends JpaRepository<Item, Long> {
-    Optional<Item> findByTypeAndId(ItemType type, Long id);
+    Optional<Item> findByIdAndType(Long id,ItemType type);
 
     @Query(
             value = """

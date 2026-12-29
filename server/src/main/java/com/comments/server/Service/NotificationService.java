@@ -128,7 +128,7 @@ public class NotificationService {
 
         List<Notification> queuedNotifications =
                 notificationRepository
-                        .findAllByComment_IdAndStatus(
+                        .findAllByCommentIdAndStatusForUpdate(
                                 commentId,
                                 NotificationStatus.QUEUED
                         );
@@ -152,7 +152,7 @@ public class NotificationService {
 
         List<Notification> queuedNotifications =
                 notificationRepository
-                        .findAllByComment_IdAndStatus(
+                        .findAllByCommentIdAndStatusForUpdate(
                                 commentId,
                                 NotificationStatus.QUEUED
                         );

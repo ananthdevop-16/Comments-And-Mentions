@@ -18,7 +18,32 @@ public class NotificationPublisher {
 
     private final RabbitTemplate rabbitTemplate;
 
+
     public void publishNotification(Long notificationId) {
+
+        publish(
+                notificationId,
+                RabbitMQConfig.NOTIFICATION_EXCHANGE,
+                RabbitMQConfig.EMAIL_ROUTING_KEY
+        );
+    }
+
+
+    public void publishRetryNotification(Long notificationId) {
+
+        publish(
+                notificationId,
+                RabbitMQConfig.RETRY_EXCHANGE,
+                RabbitMQConfig.EMAIL_RETRY_ROUTING_KEY
+        );
+    }
+
+
+    private void publish(
+            Long notificationId,
+            String exchange,
+            String routingKey
+    ) {
 
         NotificationMessage message =
                 new NotificationMessage(notificationId);
@@ -29,17 +54,19 @@ public class NotificationPublisher {
                 );
 
         rabbitTemplate.convertAndSend(
-                RabbitMQConfig.NOTIFICATION_EXCHANGE,
-                RabbitMQConfig.EMAIL_ROUTING_KEY,
+                exchange,
+                routingKey,
                 message,
-                amqpMessage -> {//It executes after the Java object is converted into an AMQP message but before that message is published to RabbitMQ.
+                amqpMessage -> {
 
-                    amqpMessage.getMessageProperties()
+                    amqpMessage
+                            .getMessageProperties()
                             .setDeliveryMode(
                                     MessageDeliveryMode.PERSISTENT
                             );
 
-                    amqpMessage.getMessageProperties()
+                    amqpMessage
+                            .getMessageProperties()
                             .setHeader(
                                     "notificationId",
                                     notificationId
@@ -51,8 +78,11 @@ public class NotificationPublisher {
         );
 
         log.info(
-                "Notification publish requested: {}, correlationId: {}",
+                "Notification publish requested. "
+                        + "Notification ID: {}, Exchange: {}, "
+                        + "Correlation ID: {}",
                 notificationId,
+                exchange,
                 correlationData.getId()
         );
     }
