@@ -2,6 +2,7 @@ package com.comments.server.Entity;
 
 import com.comments.server.enums.Role;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
@@ -49,5 +50,11 @@ public class AppUser {
     )
     private Role role = Role.USER;
 
-
+    @JsonIgnore
+    @Column(
+            name = "password_hash",
+            nullable = false,
+            length = 255
+    )
+    private String passwordHash;
 }

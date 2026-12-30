@@ -21,13 +21,59 @@ import org.springframework.security.oauth2.jose.jws.SignatureAlgorithm;
 
 import java.io.IOException;
 import java.io.InputStream;
+import java.security.interfaces.RSAPrivateKey;
 import java.security.interfaces.RSAPublicKey;
 import java.time.Duration;
 import java.time.Instant;
+import com.nimbusds.jose.JWSAlgorithm;
+import com.nimbusds.jose.jwk.RSAKey;
+import com.nimbusds.jose.jwk.JWKSet;
+import com.nimbusds.jose.jwk.KeyUse;
+import com.nimbusds.jose.jwk.source.ImmutableJWKSet;
+
+import org.springframework.security.oauth2.jwt.JwtEncoder;
+import org.springframework.security.oauth2.jwt.NimbusJwtEncoder;
 
 @Configuration
 @EnableConfigurationProperties(JwtProperties.class)
 public class JwtConfig {
+
+    @Bean
+    public JwtEncoder jwtEncoder(
+            JwtProperties jwtProperties
+    ) throws IOException {
+
+        RSAPublicKey publicKey;
+        RSAPrivateKey privateKey;
+
+        // Load RSA public key
+        try (InputStream inputStream =
+                     jwtProperties.getPublicKey().getInputStream()) {
+
+            publicKey = RsaKeyConverters.x509()
+                    .convert(inputStream);
+        }
+
+        // Load RSA private key
+        try (InputStream inputStream =
+                     jwtProperties.getPrivateKey().getInputStream()) {
+
+            privateKey = RsaKeyConverters.pkcs8()
+                    .convert(inputStream);
+        }
+
+        RSAKey rsaKey = new RSAKey.Builder(publicKey)
+                .privateKey(privateKey)
+                .algorithm(JWSAlgorithm.RS256)
+                .keyUse(KeyUse.SIGNATURE)
+                .build();
+
+        JWKSet jwkSet = new JWKSet(rsaKey);
+
+        return new NimbusJwtEncoder(
+                new ImmutableJWKSet<>(jwkSet)
+        );
+    }
 
     @Bean
     public JwtDecoder jwtDecoder(
@@ -37,8 +83,8 @@ public class JwtConfig {
         RSAPublicKey publicKey;
 
         //Load the RSA public key
-        try (InputStream inputStream =
-                     jwtProperties.getPublicKey().getInputStream()) {
+            try (InputStream inputStream =
+                         jwtProperties.getPublicKey().getInputStream()) {
 
             publicKey = RsaKeyConverters.x509()
                     .convert(inputStream);

@@ -10,11 +10,13 @@ import jakarta.validation.constraints.Size;
 
 import lombok.RequiredArgsConstructor;
 
+import org.springframework.http.CacheControl;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import com.comments.server.dto.response.CurrentUserResponse;
 
 @RestController
 @RequestMapping("/api/users")
@@ -56,5 +58,13 @@ public class UserController {
         return ResponseEntity.ok(
                 userService.searchUsers(q, page, size)
         );
+    }
+
+    @GetMapping("/me")
+    public ResponseEntity<CurrentUserResponse> getCurrentUser() {
+
+        return ResponseEntity.ok()
+                .cacheControl(CacheControl.noStore())
+                .body(userService.getCurrentUser());
     }
 }

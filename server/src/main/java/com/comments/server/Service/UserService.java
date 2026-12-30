@@ -1,5 +1,7 @@
 package com.comments.server.Service;
 
+import com.comments.server.Security.CurrentUser;
+import com.comments.server.dto.response.CurrentUserResponse;
 import com.comments.server.dto.response.PageResponse;
 import com.comments.server.dto.response.UserResponse;
 import com.comments.server.Entity.AppUser;
@@ -12,6 +14,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 
+import org.springframework.security.oauth2.server.resource.InvalidBearerTokenException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -22,6 +25,7 @@ public class UserService {
 
     private final AppUserRepository appUserRepository;
 
+    private final CurrentUser currentUser;
 
     public PageResponse<UserResponse> searchUsers(
             String query,
@@ -64,7 +68,26 @@ public class UserService {
         return PageResponse.from(responsePage);
     }
 
+    @Transactional(readOnly = true)
+    public CurrentUserResponse getCurrentUser() {
 
+        Long userId = currentUser.getUserId();
+
+        AppUser appUser = appUserRepository
+                .findById(userId)
+                .orElseThrow(() ->
+                        new InvalidBearerTokenException(
+                                "Authenticated user no longer exists"
+                        )
+                );
+
+        return CurrentUserResponse.builder()
+                .id(appUser.getId())
+                .username(appUser.getUsername())
+                .displayName(appUser.getDisplayName())
+                .role(appUser.getRole())
+                .build();
+    }
     private UserResponse toUserResponse(AppUser user) {
 
         return new UserResponse(

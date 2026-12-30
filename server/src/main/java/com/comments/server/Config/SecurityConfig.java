@@ -5,10 +5,12 @@ import com.comments.server.Security.CustomAuthenticationEntryPoint;
 import com.comments.server.Security.CustomAccessDeniedHandler;
 import jakarta.servlet.DispatcherType;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.config.Customizer;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
+import org.springframework.http.HttpMethod;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
@@ -36,6 +38,8 @@ public class SecurityConfig {
     ) throws Exception {
 
         http
+                .cors(Customizer.withDefaults())
+
                 .csrf(AbstractHttpConfigurer::disable)
 
                 .formLogin(AbstractHttpConfigurer::disable)
@@ -60,6 +64,11 @@ public class SecurityConfig {
                         ).permitAll()
 
                         .requestMatchers(
+                                HttpMethod.POST,
+                                "/api/auth/login"
+                        ).permitAll()
+
+                        .requestMatchers(
                                 "/api/notifications",
                                 "/api/notification-templates/**"
                         ).hasRole("ADMIN")
@@ -68,7 +77,8 @@ public class SecurityConfig {
                                 "/api/items",
                                 "/api/items/**",
                                 "/api/comments/**",
-                                "/api/users"
+                                "/api/users",
+                                "/api/users/me"
                         ).hasAnyRole("USER", "ADMIN")
 
                         .anyRequest().denyAll()
