@@ -61,3 +61,7 @@ client/playwright/.cache/
 
 # Private keys
 *.pem
+
+e2e-backend.log
+e2e-frontend.log
+e2e-docker.log  
