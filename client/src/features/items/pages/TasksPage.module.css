@@ -1,0 +1,81 @@
+.page {
+  width: 100%;
+}
+
+.heading {
+  margin-bottom: 32px;
+}
+
+.title {
+  color: var(--app-text);
+  font-size: 30px;
+  font-weight: 700;
+  line-height: 1.45;
+}
+
+.subtitle {
+  margin-top: 6px;
+
+  color: var(--app-text-muted);
+  font-size: 14px;
+}
+
+.listCard {
+  width: 100%;
+
+  overflow: hidden;
+  border-color: var(--app-border);
+  background-color: var(--app-surface);
+}
+
+.cardHeader {
+  min-height: 76px;
+  padding: 20px 24px;
+
+  border-bottom: 1px solid var(--app-border);
+}
+
+.cardTitle {
+  color: var(--app-text);
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.pagination {
+  min-height: 64px;
+  padding: 12px 24px;
+
+  border-top: 1px solid var(--app-border);
+}
+
+.emptyState {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+
+  padding: 24px;
+  text-align: center;
+}
+
+@media (width < 48em) {
+  .heading {
+    margin-bottom: 24px;
+  }
+
+  .title {
+    font-size: 26px;
+  }
+
+  .cardHeader {
+    padding: 16px;
+  }
+
+  .pagination button {
+    padding-inline: 10px;
+  }
+
+  .pagination {
+    padding: 16px;
+    gap: 12px;
+  }
+}

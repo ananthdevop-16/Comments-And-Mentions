@@ -1,0 +1,91 @@
+.page {
+  width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.backLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--app-primary);
+
+  text-decoration: none;
+}
+
+.backLink:hover {
+  text-decoration: underline;
+}
+
+.taskHeading {
+  margin-top: 18px;
+  margin-bottom: 28px;
+}
+
+.itemCode {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--app-primary);
+}
+
+.taskTitle {
+  margin-top: 6px;
+
+  font-size: 28px;
+  font-weight: 700;
+  color: var(--app-text);
+}
+
+.discussionHeading {
+  margin-bottom: 20px;
+}
+
+.discussionLayout {
+  display: grid;
+
+  grid-template-columns: minmax(0, 1fr) 234px;
+
+  align-items: start;
+  gap: 20px;
+}
+
+.discussionPanel {
+  min-width: 0;
+  padding: 24px;
+
+  background-color: var(--app-surface);
+  border-color: var(--app-border);
+}
+
+.itemDetails {
+  padding: 20px;
+
+  background-color: var(--app-surface);
+  border-color: var(--app-border);
+}
+
+@media (width < 75em) {
+  .discussionLayout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (width < 48em) {
+  .taskTitle {
+    font-size: 22px;
+  }
+
+  .taskHeading {
+    margin-bottom: 24px;
+  }
+
+  .discussionPanel {
+    padding: 16px;
+  }
+
+  .discussionLayout {
+    gap: 16px;
+  }
+}

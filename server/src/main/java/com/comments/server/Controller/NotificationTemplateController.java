@@ -19,6 +19,21 @@ public class NotificationTemplateController {
     private final NotificationTemplateService
             notificationTemplateService;
 
+    @GetMapping("/by-name/{name}")
+    public ResponseEntity<NotificationTemplateResponse> getTemplateByName(
+            @PathVariable("name") String name
+    ) {
+        return ResponseEntity.ok(notificationTemplateService.getTemplateByName(name));
+    }
+
+    @PutMapping("/by-name/{name}")
+    public ResponseEntity<NotificationTemplateResponse> updateTemplateByName(
+            @PathVariable("name") String name,
+            @Valid @RequestBody UpdateNotificationTemplateRequest request
+    ) {
+        return ResponseEntity.ok(notificationTemplateService.updateTemplateByName(name, request));
+    }
+
     @GetMapping("/{id}")
     public ResponseEntity<NotificationTemplateResponse> getTemplate(
             @PathVariable("id") Long templateId

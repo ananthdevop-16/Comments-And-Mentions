@@ -1,0 +1,25 @@
+.table th {
+  background: var(--app-background);
+  color: var(--app-text-muted);
+  white-space: nowrap;
+  font-size: 13px;
+}
+
+.table time {
+  display: block;
+  width: 110px;
+  font-variant-numeric: tabular-nums;
+}
+
+.recipient,
+.error {
+  min-width: 160px;
+  max-width: 260px;
+  overflow-wrap: anywhere;
+}
+
+.scroller {
+  max-width: 100%;
+  min-width: 0;
+  overscroll-behavior-inline: contain;
+}

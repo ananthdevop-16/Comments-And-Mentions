@@ -1,0 +1,32 @@
+.title {
+  font-size: 30px;
+  font-weight: 700;
+  line-height: 1.45;
+}
+
+.subtitle {
+  color: var(--app-text-muted);
+  font-size: 14px;
+  margin: 6px 0 32px;
+}
+
+.panel {
+  min-width: 0;
+  overflow: hidden;
+  border-color: var(--app-border);
+  background: var(--app-surface);
+  color: var(--app-text);
+}
+
+.footer {
+  border-top: 1px solid var(--app-border);
+  padding: 16px 24px;
+}
+
+@media (width < 48em) {
+  .footer {
+    padding: 16px 12px;
+    flex-direction: column;
+    justify-content: center;
+  }
+}

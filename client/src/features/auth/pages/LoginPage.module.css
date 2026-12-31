@@ -1,0 +1,72 @@
+.page {
+  min-height: 100dvh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: var(--app-background);
+  padding: 24px;
+}
+
+.container {
+  width: 100%;
+  max-width: 420px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin-bottom: 32px;
+}
+
+.logo {
+  width: 44px;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: var(--app-sidebar);
+  color: white;
+  border-radius: 10px;
+  flex-shrink: 0;
+}
+
+.brandName {
+  font-size: 19px;
+  font-weight: 700;
+  color: var(--app-text);
+}
+
+.card {
+  padding: 32px;
+  background-color: var(--app-surface);
+  border: 1px solid var(--app-border);
+  box-shadow: 0 8px 30px rgba(24, 41, 67, 0.06);
+}
+
+.title {
+  font-size: 26px;
+  font-weight: 600;
+  color: var(--app-text);
+}
+
+@media (width < 36em) {
+  .page {
+    padding: 16px;
+  }
+
+  .card {
+    padding: clamp(16px, 5vw, 24px);
+  }
+
+  .brandName {
+    font-size: 17px;
+  }
+
+  .title {
+    font-size: 24px;
+  }
+}
