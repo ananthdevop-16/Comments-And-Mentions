@@ -45,3 +45,35 @@ jobs:
 
       - name: Run PIT mutation testing
         run: ./mvnw -B test-compile org.pitest:pitest-maven:mutationCoverage
+
+  frontend:
+    name: Frontend Build
+
+    runs-on: ubuntu-latest
+
+    defaults:
+      run:
+        working-directory: client
+
+    steps:
+      - name: Checkout source code
+        uses: actions/checkout@v6
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: client/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: TypeScript compilation
+        run: npx tsc -b
+
+      - name: Run ESLint
+        run: npm run lint
+
+      - name: Production build
+        run: npm run build
