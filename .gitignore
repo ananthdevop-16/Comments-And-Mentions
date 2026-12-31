@@ -40,3 +40,24 @@ Thumbs.db
 
 .env.local
 .env.*.local
+probe30.mjs
+
+# Backend build output
+server/target/
+
+# Frontend dependencies and build output
+client/node_modules/
+client/dist/
+
+# Playwright artifacts
+client/playwright-report/
+client/playwright-report-run*/
+client/test-results/
+client/playwright/.cache/
+
+# Local environment files
+.env
+.env.local
+
+# Private keys
+*.pem
