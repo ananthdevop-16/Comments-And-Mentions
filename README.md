@@ -36,8 +36,8 @@ A comments and mentions system for a task tracker.
 
 ## Project Structure
 
-- backend/ - Spring Boot application
-- frontend/ - React application
+- server/ - Spring Boot application
+- client/ - React application
 - docs/ - Project documentation
 
 ## Local Development Setup
@@ -58,18 +58,32 @@ the required development credentials.
 docker compose up -d
 ```
 
+### Initialize a fresh development database
+
+Spring Boot validates the schema and does not run the SQL scripts automatically.
+For a new, empty `comments_mentions` database, run
+`server/src/main/resources/db/schema.sql` followed by
+`server/src/main/resources/db/seed.sql` in MySQL. Do not rerun the seed on
+an existing database.
+
+To enable a sample account, set its MySQL session variable
+`@seed_<username>_hash` to an individually generated BCrypt hash before
+running the seed in the same session. For example, use `@seed_admin_hash`
+for the administrator. Unset accounts have password login disabled.
+
 ### Start Backend
 
-Navigate to the backend application directory.
+From the repository root, run
 
 ```powershell
+cd server
 .\mvnw.cmd spring-boot:run
 ```
 
 ### Start Frontend
 
 ```powershell
-cd frontend
+cd client
 npm install
 npm run dev
 ```
