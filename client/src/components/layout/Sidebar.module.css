@@ -1,0 +1,165 @@
+.sidebar,
+.mobileNav {
+  --focus-ring: white;
+}
+
+.sidebar {
+  background-color: var(--app-sidebar);
+  color: white;
+
+  width: var(--app-sidebar-width);
+  height: 100dvh;
+
+  display: flex;
+  flex-direction: column;
+
+  position: sticky;
+  top: 0;
+
+  padding: 24px 16px 32px;
+  overflow-y: auto;
+}
+
+.logo {
+  display: block;
+  margin-left: 8px;
+  margin-bottom: 40px;
+
+  color: white;
+  font-size: 27px;
+  font-weight: 700;
+  line-height: 1.45;
+
+  text-decoration: none;
+}
+
+.navigation {
+  display: flex;
+  flex-direction: column;
+  gap: 34px;
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.sectionLabel {
+  margin-left: 8px;
+
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.45;
+
+  color: var(--app-sidebar-muted);
+}
+
+.navLink {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  min-height: 44px;
+  padding: 8px 12px;
+
+  border-radius: 8px;
+
+  color: var(--app-sidebar-text);
+  font-size: 14px;
+  font-weight: 600;
+
+  text-decoration: none;
+  transition: background-color 150ms ease;
+}
+
+.navLink:hover {
+  color: white;
+  background-color: var(--app-sidebar-active);
+}
+
+.active {
+  background-color: var(--app-sidebar-active);
+  color: white;
+}
+
+.footer {
+  margin-top: auto;
+  padding-top: 20px;
+  border-top: 1px solid var(--app-sidebar-active);
+}
+
+.profile {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+
+  padding: 6px 8px;
+  border-radius: 8px;
+
+  color: white;
+  text-decoration: none;
+}
+
+.profile:hover {
+  background-color: var(--app-sidebar-active);
+}
+
+.avatar {
+  background-color: var(--app-primary-light);
+  color: var(--app-primary);
+  font-weight: 600;
+  flex-shrink: 0;
+}
+
+.userDetails {
+  min-width: 0;
+}
+
+.userName {
+  font-size: 15px;
+  font-weight: 600;
+
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.userRole {
+  margin-top: 3px;
+  color: var(--app-sidebar-text);
+  font-size: 12px;
+}
+
+.mobileNav {
+  display: none;
+}
+
+@media (width < 62em) {
+  .sidebar {
+    display: none;
+  }
+
+  .mobileNav {
+    display: flex;
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    z-index: 100;
+
+    padding: 4px 8px;
+    padding-bottom: calc(
+      4px + env(safe-area-inset-bottom)
+    );
+
+    background-color: var(--app-sidebar);
+  }
+
+  .mobileNav .navLink {
+    flex: 1;
+    min-width: 0;
+    padding-inline: 4px;
+    font-size: 13px;
+  }
+}

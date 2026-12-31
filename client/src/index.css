@@ -1,15 +1,73 @@
+:root {
+  --app-sidebar: #192b49;
+  --app-sidebar-active: #304d7d;
+  --app-sidebar-text: #d7e2f7;
+  --app-sidebar-muted: #9dafcc;
+
+  --app-primary: #315ac9;
+  --app-primary-light: #e9effd;
+
+  --app-background: #f5f7fa;
+  --app-surface: #ffffff;
+
+  --app-text: #172742;
+  --app-text-muted: #526279;
+  --app-border: #dce3ed;
+
+  --app-success: #126b40;
+  --app-danger: #b32636;
+  --app-warning: #80500a;
+
+  --app-sidebar-width: 240px;
+  --app-header-height: 70px;
+}
 * {
   box-sizing: border-box;
 }
 
 body {
   margin: 0;
-  font-family: Arial, sans-serif;
-  background-color: #f5f7fa;
-  color: #1f2937;
+  min-width: 320px;
+  min-height: 100vh;
+  background-color: var(--app-background);
+  color: var(--app-text);
 }
 
-button {
-  font: inherit;
-  cursor: pointer;
+#root {
+  min-height: 100vh;
+}
+:root[data-mantine-color-scheme="light"] {
+  --mantine-color-dimmed: var(--app-text-muted);
+  --mantine-color-placeholder: var(--app-text-muted);
+  --mantine-color-error: var(--app-danger);
+  --mantine-color-default-border: #78879b;
+  --mantine-color-text: var(--app-text);
+  --mantine-color-bright: var(--app-text);
+}
+
+.mantine-Input-input[data-variant="default"]:not([data-error]):not(:focus-within) {
+  border-color: var(--mantine-color-default-border);
+}
+
+.mantine-Alert-root[data-variant="light"] .mantine-Alert-title {
+  color: var(--app-text);
+}
+
+body :focus-visible {
+  outline: 3px solid var(--focus-ring, var(--app-primary));
+  outline-offset: 2px;
+  scroll-margin-block: calc(var(--app-header-height) + 12px);
+}
+
+body :is(input, textarea, [role="region"]):focus-visible {
+  outline-offset: -3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+    transition-duration: 0s !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
 }

@@ -23,6 +23,18 @@ public class NotificationTemplateService {
 
     private final TemplateRenderer templateRenderer;
 
+    public NotificationTemplateResponse getTemplateByName(String name) {
+        return toTemplateResponse(findTemplateByName(name));
+    }
+
+    @Transactional
+    public NotificationTemplateResponse updateTemplateByName(
+            String name,
+            UpdateNotificationTemplateRequest request
+    ) {
+        return applyUpdate(findTemplateByName(name), request);
+    }
+
     public NotificationTemplateResponse getTemplate(
             Long templateId
     ) {
@@ -39,9 +51,13 @@ public class NotificationTemplateService {
             UpdateNotificationTemplateRequest request
     ) {
 
-        NotificationTemplate template =
-                findTemplate(templateId);
+        return applyUpdate(findTemplate(templateId), request);
+    }
 
+    private NotificationTemplateResponse applyUpdate(
+            NotificationTemplate template,
+            UpdateNotificationTemplateRequest request
+    ) {
         validateTemplate(request);
 
         template.setSubject(request.getSubject());
@@ -69,6 +85,11 @@ public class NotificationTemplateService {
                     "Email subject must not contain line breaks"
             );
         }
+    }
+
+    private NotificationTemplate findTemplateByName(String name) {
+        return notificationTemplateRepository.findByName(name)
+                .orElseThrow(() -> new NotificationTemplateNotFoundException(name));
     }
 
     private NotificationTemplate findTemplate(Long templateId) {

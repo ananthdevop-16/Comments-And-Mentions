@@ -1,54 +1,15 @@
-import { useQuery } from '@tanstack/react-query';
-import { fetchHealth } from './api/health';
-import './App.css';
+import { Suspense } from "react";
+import { Center, Loader } from "@mantine/core";
+import AppRoutes from "./routes/AppRoutes";
+import { useTokenExpiration } from "./features/auth/hooks/useTokenExpiration";
 
-function App() {
-  const {
-    data,
-    isPending,
-    isError,
-    error,
-    refetch,
-  } = useQuery({
-    queryKey: ['health'],
-    queryFn: fetchHealth,
-  });
+export default function App() {
+
+  useTokenExpiration();
 
   return (
-    <main className="app">
-      <h1>Comments & Mentions</h1>
-
-      <p>Frontend initialization</p>
-
-      <section className="health-card">
-        <h2>Backend Health</h2>
-
-        {isPending && <p>Checking backend...</p>}
-
-        {isError && (
-          <p className="status-down">
-            {error.message}
-          </p>
-        )}
-
-        {data && !isError && (
-          <p
-            className={
-              data.status === 'UP'
-                ? 'status-up'
-                : 'status-down'
-            }
-          >
-            Status: {data.status}
-          </p>
-        )}
-
-        <button onClick={() => refetch()}>
-          Refresh Health
-        </button>
-      </section>
-    </main>
+    <Suspense fallback={<Center mih="100dvh"><Loader role="status" aria-label="Loading page" /></Center>}>
+      <AppRoutes />
+    </Suspense>
   );
 }
-
-export default App;

@@ -1,0 +1,86 @@
+.wrapper {
+  position: relative;
+  width: 100%;
+  min-width: 0;
+}
+
+.dropdown {
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  overflow-wrap: anywhere;
+  padding: 8px;
+
+  background-color: var(--app-surface);
+
+  border: 1px solid var(--app-border);
+  border-radius: 10px;
+
+  box-shadow: 0 6px 16px rgba(23, 39, 66, 0.14);
+}
+
+.dropdownTitle {
+  padding: 4px 6px 8px;
+
+  color: var(--app-text-muted);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.options {
+  min-height: min(54px, 20dvh);
+  max-height: min(250px, 38dvh);
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  overflow-y: auto;
+}
+
+.option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+
+  min-height: 54px;
+  padding: 8px;
+
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.selected {
+  background-color: var(--app-primary-light);
+}
+
+.avatar {
+  flex-shrink: 0;
+
+  background-color: var(--app-primary-light);
+  color: var(--app-primary);
+
+  font-weight: 600;
+}
+
+.userDetails {
+  min-width: 0;
+}
+
+.displayName {
+  color: var(--app-text);
+  font-size: 14px;
+  font-weight: 600;
+
+  overflow-wrap: anywhere;
+}
+
+.username {
+  color: var(--app-text-muted);
+  font-size: 12px;
+}
+
+.status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 8px;
+  color: var(--app-text-muted);
+}

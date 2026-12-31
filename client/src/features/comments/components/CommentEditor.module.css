@@ -1,0 +1,60 @@
+.editor {
+  width: 100%;
+  min-width: 0;
+
+  margin-top: 10px;
+
+  background-color: var(--app-surface);
+
+  border: 1px solid var(--app-border);
+  border-radius: 10px;
+
+  overflow: visible;
+}
+
+.editor:focus-within {
+  border-color: var(--app-primary);
+}
+
+.input {
+  padding: 14px 16px;
+
+  color: var(--app-text);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+
+  flex-wrap: wrap;
+  gap: 12px;
+
+  padding: 10px 12px;
+
+  border-top: 1px solid var(--app-border);
+}
+
+.alert {
+  margin: 8px 12px 12px;
+}
+
+@media (width < 36em) {
+  .footer {
+    padding: 8px;
+    gap: 8px;
+  }
+
+  .footer > * {
+    min-width: 0;
+    max-width: 100%;
+    gap: 8px;
+  }
+
+  .footer button {
+    min-height: 40px;
+    padding-inline: 10px;
+  }
+}

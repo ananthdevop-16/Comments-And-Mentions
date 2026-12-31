@@ -1,0 +1,64 @@
+.title {
+  font-size: 30px;
+  font-weight: 700;
+  line-height: 1.45;
+}
+
+.subtitle {
+  color: var(--app-text-muted);
+  font-size: 14px;
+  margin: 6px 0 32px;
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: 24px;
+  align-items: start;
+}
+
+.card {
+  min-width: 0;
+  padding: 24px;
+  background: var(--app-surface);
+  color: var(--app-text);
+  border-color: var(--app-border);
+  overflow-wrap: anywhere;
+}
+
+.message {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.tokens {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(175px, 100%), 1fr));
+  gap: 14px;
+}
+
+.tokens button {
+  min-height: 36px;
+  max-width: 100%;
+  color: var(--app-primary);
+  background: var(--app-primary-light);
+}
+
+@media (width < 75em) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (width < 36em) {
+  .card {
+    padding: 16px;
+  }
+}
+
+@media (width < 36em) {
+  .dialogActions button {
+    flex: 1 1 100%;
+    min-height: 40px;
+  }
+}

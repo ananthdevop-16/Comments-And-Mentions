@@ -1,0 +1,39 @@
+.title {
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--app-text);
+}
+
+.body {
+  padding: 20px;
+}
+
+.description {
+  margin-top: 16px;
+  line-height: 1.6;
+  color: var(--app-text-muted);
+}
+
+.preview {
+  margin-top: 16px;
+  padding: 12px;
+
+  background-color: var(--app-background);
+
+  border: 1px solid var(--app-border);
+  border-radius: 8px;
+
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+@media (width < 36em) {
+  .body {
+    padding: 16px;
+    overflow-wrap: anywhere;
+  }
+
+  .body button {
+    min-height: 40px;
+  }
+}
