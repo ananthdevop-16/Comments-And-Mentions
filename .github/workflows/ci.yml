@@ -42,3 +42,6 @@ jobs:
 
       - name: Run backend tests
         run: ./mvnw -B clean verify
+
+      - name: Run PIT mutation testing
+        run: ./mvnw -B test-compile org.pitest:pitest-maven:mutationCoverage
