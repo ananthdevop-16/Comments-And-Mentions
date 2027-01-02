@@ -171,3 +171,17 @@ CREATE TABLE IF NOT EXISTS notification_template (
     CONSTRAINT uk_template_name
         UNIQUE (name)
 );
+
+-- 7. Comment request idempotency
+CREATE TABLE IF NOT EXISTS idempotency_record (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    user_id BIGINT NOT NULL,
+    idempotency_key VARCHAR(100) NOT NULL,
+    request_hash VARCHAR(64) NOT NULL,
+    response_body JSON,
+    response_status INT,
+    created_at TIMESTAMP(6) NOT NULL,
+    expires_at TIMESTAMP(6) NOT NULL,
+    UNIQUE KEY uk_user_idempotency_key (user_id, idempotency_key),
+    INDEX idx_idempotency_expiry (expires_at)
+);

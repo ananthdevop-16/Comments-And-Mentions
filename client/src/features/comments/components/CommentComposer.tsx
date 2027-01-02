@@ -24,7 +24,7 @@ interface CommentComposerProps {
 
   parentId?: number | null;
 
-  onSuccess?: () => void;
+  onSuccess?: (commentId: number) => void;
   onCancel?: () => void;
 }
 
@@ -127,13 +127,13 @@ export default function CommentComposer({
 
     createMutation.mutate(variables, {
 
-      onSuccess: () => {
+      onSuccess: ({ id }) => {
 
         submission.current = null;
 
         setBody("");
 
-        onSuccess?.();
+        onSuccess?.(id);
       },
 
       onSettled: () => {

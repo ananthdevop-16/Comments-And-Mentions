@@ -8,6 +8,12 @@ import com.comments.server.enums.NotificationChannel;
 import com.comments.server.enums.NotificationStatus;
 
 import com.comments.server.Repository.NotificationRepository;
+import com.comments.server.Repository.CommentRepository;
+import com.comments.server.Exception.CommentNotFoundException;
+import com.comments.server.event.NotificationCreatedEvent;
+import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
 
 import lombok.RequiredArgsConstructor;
 
@@ -25,6 +31,38 @@ import java.util.Set;
 public class NotificationService {
 
     private final NotificationRepository notificationRepository;
+    private final CommentRepository commentRepository;
+    private final NotificationEligibility eligibility;
+    private final ApplicationEventPublisher eventPublisher;
+
+    public void retryNotification(Long notificationId) {
+        Long commentId = notificationRepository.findCommentIdByNotificationId(notificationId)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND, "Notification not found"));
+
+        // Match EmailWorkerService: lock comment, then notification, then read the mention.
+        Comment comment = commentRepository.findByIdForUpdate(commentId)
+                .orElseThrow(() -> new CommentNotFoundException(commentId));
+        Notification notification = notificationRepository.findByIdForUpdate(notificationId)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND, "Notification not found"));
+
+        if (notification.getStatus() != NotificationStatus.FAILED) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT, "Only failed notifications can be retried");
+        }
+
+        eligibility.failureReason(notification, comment).ifPresent(reason -> {
+            throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_CONTENT, reason);
+        });
+
+        notification.setAttempts(0);
+        notification.setLastError(null);
+        notification.setStatus(NotificationStatus.QUEUED);
+
+        // The existing AFTER_COMMIT listener sends this to the immediate delivery queue.
+        eventPublisher.publishEvent(new NotificationCreatedEvent(notificationId));
+    }
 
 
     public List<Long> createNotifications(

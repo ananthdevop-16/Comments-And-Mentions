@@ -11,13 +11,14 @@ export interface FilterValues {
 }
 
 interface Props {
+  today: string;
   initial: FilterValues;
   recipientLabel?: string;
   onApply: (values: FilterValues, label?: string) => void;
   onReset: () => void;
 }
 
-export default function NotificationFilters({ initial, recipientLabel, onApply, onReset }: Props) {
+export default function NotificationFilters({ initial, today, recipientLabel, onApply, onReset }: Props) {
   const [values, setValues] = useState(initial);
   const [recipient, setRecipient] = useState(
     initial.userId
@@ -35,12 +36,16 @@ export default function NotificationFilters({ initial, recipientLabel, onApply, 
   }
 
   const reversed = values.from && values.to && values.from > values.to;
+  const futureMessage = "Choose today or an earlier date.";
+  const fromError = values.from > today ? futureMessage : undefined;
+  const toError = values.to > today ? futureMessage
+    : reversed ? "Choose the same day or a later date." : undefined;
   const searching = lookup.isSearching || lookup.isDebouncing;
 
   return (
     <form onSubmit={(event) => {
       event.preventDefault();
-      if (!reversed) onApply(values, recipient?.label);
+      if (!fromError && !toError) onApply(values, recipient?.label);
     }}>
       <SimpleGrid cols={{ base: 1, sm: 2, lg: 4 }} spacing="md">
         <Select label="Status" placeholder="All statuses" clearable
@@ -56,15 +61,15 @@ export default function NotificationFilters({ initial, recipientLabel, onApply, 
             setRecipient(value ? option : null);
             setValues({ ...values, userId: value ?? "" });
           }} />
-        <TextInput type="date" label="From" value={values.from}
+        <TextInput type="date" label="From" value={values.from} max={today}
+          errorProps={{ role: "alert" }} error={fromError}
           onChange={(event) => setValues({ ...values, from: event.currentTarget.value })} />
-        <TextInput type="date" label="To" value={values.to}
-          errorProps={{ role: "alert" }}
-          error={reversed ? "Choose the same day or a later date." : undefined}
+        <TextInput type="date" label="To" value={values.to} max={today}
+          errorProps={{ role: "alert" }} error={toError}
           onChange={(event) => setValues({ ...values, to: event.currentTarget.value })} />
       </SimpleGrid>
       <Group mt="lg" gap="sm">
-        <Button type="submit" disabled={!!reversed}>Apply filters</Button>
+        <Button type="submit" disabled={!!fromError || !!toError}>Apply filters</Button>
         <Button type="button" variant="default" onClick={onReset}>Reset filters</Button>
       </Group>
     </form>

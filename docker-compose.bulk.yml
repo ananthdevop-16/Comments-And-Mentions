@@ -1,0 +1,24 @@
+name: comments-mentions-bulk
+services:
+  bulk-db:
+    image: mysql:8.4
+    hostname: comments-bulk
+    environment:
+      MYSQL_RANDOM_ROOT_PASSWORD: "yes"
+      MYSQL_DATABASE: comments_mentions
+      MYSQL_USER: bulk_reader
+      MYSQL_PASSWORD: ${BULK_MYSQL_PASSWORD:?Set BULK_MYSQL_PASSWORD for the isolated bulk database}
+    ports:
+      - "127.0.0.1:3310:3306"
+    volumes:
+      - bulk-data:/var/lib/mysql
+      - ./server/src/main/resources/db/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+      - ./server/src/main/resources/db/seed-large.sql:/docker-entrypoint-initdb.d/02-seed.sql:ro
+      - ./server/src/main/resources/db/verify-large.sql:/verify-large.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", 'MYSQL_PWD="$$MYSQL_PASSWORD" mysql -h127.0.0.1 -u"$$MYSQL_USER" "$$MYSQL_DATABASE" -Nse "SELECT EXISTS(SELECT 1 FROM notification WHERE id=120000)" | grep -qx 1']
+      interval: 5s
+      timeout: 5s
+      retries: 60
+volumes:
+  bulk-data:

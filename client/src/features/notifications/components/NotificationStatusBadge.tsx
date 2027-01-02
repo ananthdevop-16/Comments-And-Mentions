@@ -9,7 +9,7 @@ const colors = {
 
 export default function NotificationStatusBadge({ status }: { status: NotificationStatus }) {
   return (
-    <Badge variant="light" color={colors[status]} c={colors[status]} radius="sm">
+    <Badge variant="light" color={colors[status]} c={colors[status]} radius="sm" miw="max-content">
       {status}
     </Badge>
   );

@@ -1,0 +1,118 @@
+name: PR and Commit Validation
+
+on:
+  push:
+    branches:
+      - '**'
+
+  pull_request:
+    branches:
+      - main
+    types:
+      - opened
+      - synchronize
+      - reopened
+      - edited
+
+permissions:
+  contents: read
+
+jobs:
+  pr-validation:
+    name: Validate PR Title
+
+    if: github.event_name == 'pull_request'
+
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Validate pull request title
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+
+        run: |
+          pattern='^(feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert)(\([a-zA-Z0-9._/-]+\))?!?: .+$'
+
+          if [[ ! "$PR_TITLE" =~ $pattern ]]; then
+            echo "Invalid pull request title."
+            echo "Expected format: type(scope): description"
+            echo "Example: feat(comments): add nested replies"
+            exit 1
+          fi
+
+          echo "Pull request title is valid."
+
+  commit-validation:
+    name: Validate Commit Messages
+
+    if: github.event_name != 'push' || github.event.deleted == false
+
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+
+      - name: Validate commit messages
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD: ${{ github.event.pull_request.head.sha }}
+          PUSH_BEFORE: ${{ github.event.before }}
+          PUSH_AFTER: ${{ github.event.after }}
+          VALIDATION_START: "15d8dd50db2fa5c0ece8408cc96eba10dc0e73a1"
+
+        run: |
+          set -euo pipefail
+
+          pattern='^(feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert)(\([a-zA-Z0-9._/-]+\))?!?: .+$'
+
+          # Verify the validation starting commit
+          if ! git cat-file -e "${VALIDATION_START}^{commit}"; then
+            echo "Invalid validation starting commit."
+            exit 1
+          fi
+
+          # Determine the commit range
+          if [[ "$EVENT_NAME" == "pull_request" ]]; then
+            range="$PR_BASE..$PR_HEAD"
+
+          elif [[ "$PUSH_BEFORE" =~ ^0+$ ]]; then
+            range="$VALIDATION_START..$PUSH_AFTER"
+
+          else
+            range="$PUSH_BEFORE..$PUSH_AFTER"
+          fi
+
+          echo "Validating commit range: $range"
+
+          # Exclude previous commit history
+          commits=$(git log --no-merges --format=%H "$range" "^$VALIDATION_START")
+
+          if [[ -z "$commits" ]]; then
+            echo "No new commits to validate."
+            exit 0
+          fi
+
+          failed=0
+
+          for commit in $commits; do
+            message=$(git log -1 --format=%s "$commit")
+
+            echo "Checking: $message"
+
+            if [[ ! "$message" =~ $pattern ]]; then
+              echo "Invalid commit message: $message"
+              failed=1
+            fi
+          done
+
+          if [[ "$failed" -eq 1 ]]; then
+            echo "Commit message validation failed."
+            echo "Expected format: type(scope): description"
+            exit 1
+          fi
+
+          echo "All commit messages are valid."

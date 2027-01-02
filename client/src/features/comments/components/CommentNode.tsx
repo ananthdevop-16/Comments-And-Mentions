@@ -1,4 +1,4 @@
-import { memo, useLayoutEffect, useRef, useState } from "react";
+import { memo, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import { Avatar, Text } from "@mantine/core";
 
@@ -8,6 +8,7 @@ import {
 } from "@tabler/icons-react";
 
 import dayjs from "dayjs";
+import utc from "dayjs/plugin/utc";
 
 import CommentComposer from "./CommentComposer";
 import CommentEditor from "./CommentEditor";
@@ -18,6 +19,11 @@ import type { CommentResponse } from "../types";
 import { getInitials } from "../../../utils/getInitials";
 
 import classes from "./CommentNode.module.css";
+
+dayjs.extend(utc);
+
+const REPLY_BATCH = 20;
+const MAX_INDENT = 5;
 
 interface CommentNodeProps {
   comment: CommentResponse;
@@ -89,6 +95,8 @@ const CommentNode = memo(function CommentNodeView({
     comment.author.id === currentUserId;
 
   const isDeleted = comment.deleted;
+  // Persisted comments use UTC LocalDateTime, while optimistic comments already include Z.
+  const createdAt = dayjs.utc(comment.createdAt).local();
 
   const isOptimistic =
     comment.optimistic !== undefined;
@@ -98,6 +106,29 @@ const CommentNode = memo(function CommentNodeView({
 
   const replyCount =
     comment.replies.length;
+
+  const [limit, setLimit] = useState(REPLY_BATCH);
+  const [posted, setPosted] = useState<ReadonlySet<number>>(() => new Set());
+  const pendingReveal = useRef<number | null>(null);
+  // Find exceptions once per data/path change, not on each "Show more" click.
+  const extraIndices = useMemo(() => {
+    const indices: number[] = [];
+    if (expanded) {
+      for (let i = REPLY_BATCH; i < comment.replies.length; i++) {
+        const reply = comment.replies[i];
+        if (reply.optimistic || posted.has(reply.id) ||
+            focusPath?.has(reply.id) || active?.path.has(reply.id)) {
+          indices.push(i);
+        }
+      }
+    }
+    return indices;
+  }, [comment.replies, expanded, posted, focusPath, active?.path]);
+  const visible = expanded ? comment.replies.slice(0, limit) : [];
+  for (const i of extraIndices) {
+    if (i >= limit) visible.push(comment.replies[i]);
+  }
+  const remaining = replyCount - visible.length;
 
   // Check whether the current comment is being edited
 
@@ -127,6 +158,16 @@ const CommentNode = memo(function CommentNodeView({
     }
   }, [isEditing, replying]);
 
+  useLayoutEffect(() => {
+    if (pendingReveal.current === null || !expanded) return;
+    const reply = document.getElementById(`comment-${pendingReveal.current}`);
+    if (reply) {
+      pendingReveal.current = null;
+      reply.focus({ preventScroll: true });
+      reply.scrollIntoView({ block: "nearest" });
+    }
+  }, [expanded, posted, comment.replies]);
+
   const label = `comment ${comment.id} by ${comment.author.displayName}`;
 
   // Check whether this is the linked comment
@@ -134,7 +175,39 @@ const CommentNode = memo(function CommentNodeView({
   const isFocused =
     focusCommentId === comment.id;
 
-  return (
+  const children = visible.map((reply) => (
+    <CommentNode
+      key={reply.id}
+      comment={reply}
+      currentUserId={currentUserId}
+      depth={depth + 1}
+      itemType={itemType}
+      itemId={itemId}
+      active={active?.path.has(reply.id) ? active : undefined}
+      onCloseReply={onCloseReply}
+      onCloseEdit={onCloseEdit}
+      onReply={onReply}
+      onEdit={onEdit}
+      onDelete={onDelete}
+      knownUsernames={knownUsernames}
+      focusPath={focusPath?.has(reply.id) ? focusPath : undefined}
+      focusCommentId={focusPath?.has(reply.id) ? focusCommentId : undefined}
+      readOnly={readOnly}
+    />
+  ));
+
+  if (expanded && remaining > 0) {
+    children.splice(limit, 0,
+      <button key="more" type="button" className={classes.more}
+        aria-label={`Show more replies to ${label}, ${remaining} remaining`}
+        onClick={() => setLimit(current => current + REPLY_BATCH)}>
+        Show more replies ({remaining.toLocaleString()} remaining)
+      </button>
+    );
+  }
+
+  const indented = depth < MAX_INDENT;
+  const row = (
 
     <article
 
@@ -192,7 +265,7 @@ const CommentNode = memo(function CommentNodeView({
 
           <Text className={classes.timestamp}>
 
-            <time dateTime={comment.createdAt}>{dayjs(comment.createdAt).format(
+            <time dateTime={createdAt.toISOString()}>{createdAt.format(
               "MMM D, YYYY [at] h:mm A"
             )}</time>
 
@@ -353,12 +426,13 @@ const CommentNode = memo(function CommentNodeView({
                 className={classes.action}
 
                 aria-expanded={expanded}
-                aria-controls={expanded ? `replies-${comment.id}` : undefined}
+                aria-controls={expanded && indented ? `replies-${comment.id}` : undefined}
                 aria-label={`${expanded ? "Hide" : "Show"} ${replyCount} ${replyCount === 1 ? "reply" : "replies"} to ${label}`}
 
-                onClick={() =>
-                  setExpanded((previous) => !previous)
-                }
+                onClick={() => {
+                  if (expanded) setLimit(REPLY_BATCH);
+                  setExpanded(!expanded);
+                }}
 
               >
 
@@ -404,8 +478,10 @@ const CommentNode = memo(function CommentNodeView({
 
                   onCancel={onCloseReply}
 
-                  onSuccess={() => {
+                  onSuccess={(id) => {
 
+                    pendingReveal.current = id;
+                    setPosted(previous => new Set(previous).add(id));
                     setExpanded(true);
 
                     onCloseReply();
@@ -422,67 +498,18 @@ const CommentNode = memo(function CommentNodeView({
 
       </div>
 
-      {/* Recursive nested replies */}
-
-      {hasReplies && expanded && (
-
-        <div
-
-          id={`replies-${comment.id}`}
-          className={
-            depth >= 4
-              ? classes.deepReplies
-              : classes.replies
-          }
-
-        >
-
-          {comment.replies.map((reply) => (
-
-            <CommentNode
-
-              key={reply.id}
-
-              comment={reply}
-
-              currentUserId={currentUserId}
-
-              depth={depth + 1}
-
-              itemType={itemType}
-
-              itemId={itemId}
-
-              active={active?.path.has(reply.id) ? active : undefined}
-
-              onCloseReply={onCloseReply}
-
-              onCloseEdit={onCloseEdit}
-
-              onReply={onReply}
-
-              onEdit={onEdit}
-
-              onDelete={onDelete}
-
-              knownUsernames={knownUsernames}
-
-              focusPath={focusPath?.has(reply.id) ? focusPath : undefined}
-              focusCommentId={focusCommentId}
-
-              readOnly={readOnly}
-
-            />
-
-          ))}
-
+      {indented && children.length > 0 && (
+        <div id={`replies-${comment.id}`} className={classes.replies}>
+          {children}
         </div>
-
       )}
 
     </article>
 
   );
+
+  // Beyond the visual indent cap, avoid a browser layout stack as deep as the thread.
+  return indented ? row : <>{row}{children}</>;
 
 });
 

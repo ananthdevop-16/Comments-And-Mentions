@@ -19,7 +19,6 @@ const ForbiddenPage = lazy(() => import("../pages/ForbiddenPage"));
 const NotFoundPage = lazy(() => import("../pages/NotFoundPage"));
 const TasksPage = lazy(() => import("../features/items/pages/TasksPage"));
 const DiscussionPage = lazy(() => import("../features/items/pages/DiscussionPage"));
-const LinkedCommentPage = lazy(() => import("../features/comments/pages/LinkedCommentPage"));
 
 export default function AppRoutes() {
 
@@ -61,10 +60,7 @@ export default function AppRoutes() {
             path="/profile"
             element={<ProfilePage />}
           />
-          <Route
-            path="/comments/:commentId"
-            element={<LinkedCommentPage />}
-          />
+
           <Route element={<AdminRoute />}>
 
             <Route

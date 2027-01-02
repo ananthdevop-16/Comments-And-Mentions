@@ -48,7 +48,8 @@ test.describe("Notification Workflow E2E", () => {
 
     // 5. Navigate to notification history and verify SENT status
     await page.goto("/admin/notifications");
-    await expect(page.getByText("bob").first()).toBeVisible();
-    await expect(page.getByText("SENT").first()).toBeVisible();
+    const newest = page.getByRole("table").locator("tbody tr").first();
+    await expect(newest.getByText("@bob", { exact: true })).toBeVisible();
+    await expect(newest.getByText("SENT", { exact: true })).toBeVisible();
   });
 });

@@ -4,6 +4,15 @@ import type { MentionUser } from "../mentions/types";
 export const statuses = ["QUEUED", "SENT", "FAILED"] as const;
 export type NotificationStatus = typeof statuses[number];
 
+export interface NotificationStatistics {
+  totalCount: number;
+  statusCounts: Record<NotificationStatus, number>;
+  sentPercentage: number;
+  failedPercentage: number;
+}
+
+export type StatisticsFilters = Pick<NotificationFilters, "userId" | "from" | "to">;
+
 export interface NotificationResponse {
   id: number;
   commentId: number;

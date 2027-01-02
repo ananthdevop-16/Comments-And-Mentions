@@ -8,7 +8,6 @@ import com.comments.server.enums.NotificationStatus;
 import com.comments.server.Exception.InvalidTemplateException;
 import com.comments.server.Exception.ItemNotFoundException;
 import com.comments.server.Exception.NotificationTemplateNotFoundException;
-import com.comments.server.Repository.MentionRepository;
 import com.comments.server.Repository.NotificationRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -32,7 +31,7 @@ public class EmailWorkerService {
 
     private final NotificationRepository notificationRepository;
 
-    private final MentionRepository mentionRepository;
+    private final NotificationEligibility eligibility;
 
     private final EmailTemplateService emailTemplateService;
 
@@ -122,10 +121,9 @@ public class EmailWorkerService {
             return;
         }
 
-        if (!validateNotificationEligibility(
-                notification,
-                comment
-        )) {
+        Optional<String> failure = eligibility.failureReason(notification, comment);
+        if (failure.isPresent()) {
+            markAsFailed(notification, failure.get());
             return;
         }
 
@@ -196,70 +194,6 @@ public class EmailWorkerService {
         markAsSent(notification);
     }
 
-
-    private boolean validateNotificationEligibility(
-            Notification notification,
-            Comment comment
-    ) {
-
-        if (comment.isDeleted()) {
-
-            markAsFailed(
-                    notification,
-                    "Comment deleted before delivery"
-            );
-
-            return false;
-        }
-
-        Long commentId = comment.getId();
-
-        Long userId = notification.getUser().getId();
-
-        if (comment.getAuthor().getId().equals(userId)) {
-
-            markAsFailed(
-                    notification,
-                    "Self-mention notification is not allowed"
-            );
-
-            return false;
-        }
-
-        boolean mentionExists =
-                mentionRepository
-                        .findMentionForRead(
-                                commentId,
-                                userId
-                        )
-                        .isPresent();
-
-        if (!mentionExists) {
-
-            markAsFailed(
-                    notification,
-                    "Mention removed before delivery"
-            );
-
-            return false;
-        }
-
-        String recipientEmail =
-                notification.getUser().getEmail();
-
-        if (recipientEmail == null
-                || recipientEmail.isBlank()) {
-
-            markAsFailed(
-                    notification,
-                    "Recipient email address is missing"
-            );
-
-            return false;
-        }
-
-        return true;
-    }
 
     private void markAsFailed(
             Notification notification,

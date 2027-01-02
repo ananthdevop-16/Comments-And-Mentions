@@ -28,14 +28,16 @@ import java.security.KeyPair;
 import java.security.KeyPairGenerator;
 import java.util.Base64;
 
-@SpringBootTest
+// Only NotificationPipelineIT should consume from the shared broker with a real SMTP sender.
+@SpringBootTest(properties = "app.notification.consumer.enabled=false")
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
 @Import(TestMailConfig.class)
 public abstract class AbstractIntegrationTest {
 
     protected static final MySQLContainer<?> MYSQL = new MySQLContainer<>("mysql:8.4");
-    protected static final RabbitMQContainer RABBITMQ = new RabbitMQContainer("rabbitmq:4.0-management");
+    protected static final RabbitMQContainer RABBITMQ = new RabbitMQContainer("rabbitmq:4.0-management")
+            .withStartupTimeout(java.time.Duration.ofMinutes(2));
 
     private static final Path TEMP_KEY_DIR;
     private static final Path PUBLIC_KEY_FILE;

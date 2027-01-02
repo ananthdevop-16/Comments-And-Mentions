@@ -1,6 +1,8 @@
 package com.comments.server.Service;
 
 import com.comments.server.dto.response.NotificationResponse;
+import com.comments.server.dto.NotificationStatusCount;
+import com.comments.server.dto.response.NotificationStatisticsResponse;
 import com.comments.server.dto.response.PageResponse;
 import com.comments.server.dto.response.UserResponse;
 import com.comments.server.Entity.AppUser;
@@ -20,9 +22,12 @@ import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
+import java.util.EnumMap;
 
 @Service
 @RequiredArgsConstructor
@@ -33,6 +38,36 @@ public class NotificationHistoryService {
 
     private final NotificationRepository notificationRepository;
 
+    public NotificationStatisticsResponse getStatistics(Long userId, Instant from, Instant to) {
+        validateFilters(userId, from, to);
+
+        EnumMap<NotificationStatus, Long> counts = new EnumMap<>(NotificationStatus.class);
+        for (NotificationStatus status : NotificationStatus.values()) {
+            counts.put(status, 0L);
+        }
+
+        long total = 0;
+        for (NotificationStatusCount row : notificationRepository.countByStatusForFilters(
+                userId, toLocalDateTime(from), toLocalDateTime(to))) {
+            counts.put(row.status(), row.count());
+            total += row.count();
+        }
+
+        return new NotificationStatisticsResponse(
+                total, counts,
+                percentage(counts.get(NotificationStatus.SENT), total),
+                percentage(counts.get(NotificationStatus.FAILED), total)
+        );
+    }
+
+    private BigDecimal percentage(long count, long total) {
+        if (total == 0) {
+            return BigDecimal.ZERO;
+        }
+        return BigDecimal.valueOf(count).movePointRight(2)
+                .divide(BigDecimal.valueOf(total), 2, RoundingMode.HALF_UP);
+    }
+
     public PageResponse<NotificationResponse> getNotifications(
             Long userId,
             NotificationStatus status,
@@ -42,7 +77,8 @@ public class NotificationHistoryService {
             int size
     ) {
 
-        validateFilters(userId, from, to, page, size);
+        validateFilters(userId, from, to);
+        validatePagination(page, size);
 
         Specification<Notification> specification =
                 NotificationSpecification.withFilters(
@@ -77,9 +113,7 @@ public class NotificationHistoryService {
     private void validateFilters(
             Long userId,
             Instant from,
-            Instant to,
-            int page,
-            int size
+            Instant to
     ) {
 
         if (userId != null && userId <= 0) {
@@ -97,6 +131,9 @@ public class NotificationHistoryService {
             );
         }
 
+    }
+
+    private void validatePagination(int page, int size) {
         if (page < 0) {
 
             throw new InvalidNotificationFilterException(
