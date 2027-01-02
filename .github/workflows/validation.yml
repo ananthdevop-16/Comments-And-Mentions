@@ -45,13 +45,15 @@ jobs:
   commit-validation:
     name: Validate Commit Messages
 
+    if: github.event_name != 'push' || github.event.deleted == false
+
     runs-on: ubuntu-latest
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v6
         with:
-          fetch-depth: 1
+          fetch-depth: 0
 
       - name: Validate commit messages
         env:
@@ -60,19 +62,39 @@ jobs:
           PR_HEAD: ${{ github.event.pull_request.head.sha }}
           PUSH_BEFORE: ${{ github.event.before }}
           PUSH_AFTER: ${{ github.event.after }}
+          VALIDATION_START: "YOUR_STARTING_COMMIT_SHA"
 
         run: |
+          set -euo pipefail
+
           pattern='^(feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert)(\([a-zA-Z0-9._/-]+\))?!?: .+$'
 
+          # Verify the validation starting commit
+          if ! git cat-file -e "${VALIDATION_START}^{commit}"; then
+            echo "Invalid validation starting commit."
+            exit 1
+          fi
+
+          # Determine the commit range
           if [[ "$EVENT_NAME" == "pull_request" ]]; then
             range="$PR_BASE..$PR_HEAD"
+
           elif [[ "$PUSH_BEFORE" =~ ^0+$ ]]; then
-            range="origin/main..$PUSH_AFTER"
+            range="$VALIDATION_START..$PUSH_AFTER"
+
           else
             range="$PUSH_BEFORE..$PUSH_AFTER"
           fi
 
-          commits=$(git log --no-merges --format=%H "$range")
+          echo "Validating commit range: $range"
+
+          # Exclude previous commit history
+          commits=$(git log --no-merges --format=%H "$range" "^$VALIDATION_START")
+
+          if [[ -z "$commits" ]]; then
+            echo "No new commits to validate."
+            exit 0
+          fi
 
           failed=0
 
