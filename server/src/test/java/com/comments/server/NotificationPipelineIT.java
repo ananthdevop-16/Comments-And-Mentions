@@ -134,6 +134,7 @@ class NotificationPipelineIT {
 
         // Self-mention @alice + duplicate @bob -> only 1 email to bob@example.com
         mockMvc.perform(post("/api/items/TASK/{id}/comments", item.getId())
+                        .header("Idempotency-Key", java.util.UUID.randomUUID().toString())
                         .header("Authorization", "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(Map.of("body", "Hey @bob @alice @bob check this"))))

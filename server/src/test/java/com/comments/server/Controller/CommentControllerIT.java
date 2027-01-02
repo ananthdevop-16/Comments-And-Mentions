@@ -26,6 +26,7 @@ class CommentControllerIT extends AbstractIntegrationTest {
         String aliceToken = loginAndGetToken("alice", "Pass123!");
 
         String createResp = mockMvc.perform(post("/api/items/TASK/{id}/comments", item.getId())
+                        .header("Idempotency-Key", java.util.UUID.randomUUID().toString())
                         .header("Authorization", "Bearer " + aliceToken)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(Map.of("body", "Hello @bob"))))
@@ -38,6 +39,7 @@ class CommentControllerIT extends AbstractIntegrationTest {
         long rootId = objectMapper.readTree(createResp).get("id").asLong();
 
         mockMvc.perform(post("/api/items/TASK/{id}/comments", item.getId())
+                        .header("Idempotency-Key", java.util.UUID.randomUUID().toString())
                         .header("Authorization", "Bearer " + aliceToken)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(Map.of(
@@ -67,6 +69,7 @@ class CommentControllerIT extends AbstractIntegrationTest {
         String token = loginAndGetToken("alice", "Pass123!");
 
         mockMvc.perform(post("/api/items/TASK/99999/comments")
+                        .header("Idempotency-Key", java.util.UUID.randomUUID().toString())
                         .header("Authorization", "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(Map.of("body", "Hello"))))
@@ -75,6 +78,7 @@ class CommentControllerIT extends AbstractIntegrationTest {
 
         Item item = createItem(ItemType.TASK, "Task 1");
         mockMvc.perform(post("/api/items/TASK/{id}/comments", item.getId())
+                        .header("Idempotency-Key", java.util.UUID.randomUUID().toString())
                         .header("Authorization", "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(Map.of("body", "   "))))
@@ -174,6 +178,7 @@ class CommentControllerIT extends AbstractIntegrationTest {
 
         // Cross-item parent -> 400
         mockMvc.perform(post("/api/items/TASK/{id}/comments", item2.getId())
+                        .header("Idempotency-Key", java.util.UUID.randomUUID().toString())
                         .header("Authorization", "Bearer " + aliceToken)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(Map.of(

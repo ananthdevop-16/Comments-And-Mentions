@@ -23,7 +23,7 @@ import {
   useParams,
 } from "react-router-dom";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 
 import type { ItemResponse } from "../types";
 
