@@ -12,7 +12,7 @@ import com.comments.server.enums.NotificationStatus;
 import com.comments.server.event.NotificationRetryEvent;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.InjectMocks;
+import org.junit.jupiter.api.BeforeEach;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.context.ApplicationEventPublisher;
@@ -47,8 +47,14 @@ class EmailWorkerServiceTest {
     @Mock
     private CommentRepository commentRepository;
 
-    @InjectMocks
     private EmailWorkerService workerService;
+
+    @BeforeEach
+    void setUp() {
+        workerService = new EmailWorkerService(
+                notificationRepository, new NotificationEligibility(mentionRepository),
+                emailTemplateService, emailService, eventPublisher, commentRepository);
+    }
 
     @Test
     void processNotification_notFound_returnsEarly() {
@@ -167,7 +173,20 @@ class EmailWorkerServiceTest {
 
         assertThat(notification.getAttempts()).isEqualTo(1);
         assertThat(notification.getStatus()).isEqualTo(NotificationStatus.QUEUED);
-        verify(eventPublisher).publishEvent(any(NotificationRetryEvent.class));
+        verify(eventPublisher).publishEvent(new NotificationRetryEvent(1L));
+
+        // A duplicate delivery during the retry delay must not consume an attempt.
+        notification.setUpdatedAt(LocalDateTime.now(ZoneOffset.UTC));
+        workerService.processNotification(1L);
+        assertThat(notification.getAttempts()).isOne();
+        verify(emailService, times(1)).sendEmail("bob@example.com", rendered);
+        verifyNoMoreInteractions(eventPublisher);
+
+        notification.setUpdatedAt(LocalDateTime.now(ZoneOffset.UTC).minusMinutes(1));
+        workerService.processNotification(1L);
+        assertThat(notification.getAttempts()).isEqualTo(2);
+        assertThat(notification.getStatus()).isEqualTo(NotificationStatus.QUEUED);
+        verify(eventPublisher, times(2)).publishEvent(new NotificationRetryEvent(1L));
     }
 
     @Test

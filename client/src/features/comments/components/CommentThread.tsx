@@ -93,7 +93,7 @@ export default function CommentThread({
           active={active?.path.has(comment.id) ? active : undefined}
           knownUsernames={knownUsernames}
           focusPath={focusPath?.has(comment.id) ? focusPath : undefined}
-          focusCommentId={focusCommentId}
+          focusCommentId={focusPath?.has(comment.id) ? focusCommentId : undefined}
           readOnly={readOnly}
           onCloseReply={onCloseReply}
           onCloseEdit={onCloseEdit}

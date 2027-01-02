@@ -82,8 +82,7 @@
   cursor: not-allowed;
 }
 
-.replies,
-.deepReplies {
+.replies {
   display: flex;
   flex-direction: column;
   gap: 20px;
@@ -91,17 +90,15 @@
   margin-top: 16px;
 
   border-left: 2px solid var(--app-border);
-}
-
-.replies {
   margin-left: 16px;
   padding-left: 28px;
 }
 
-.deepReplies {
-  margin-left: 0;
-  padding-left: 0;
-  border-left: none;
+.more {
+  composes: action;
+  align-self: flex-start;
+  min-height: 36px;
+  font-weight: 600;
 }
 
 @media (width < 75em) {

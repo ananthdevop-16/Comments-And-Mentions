@@ -1,6 +1,12 @@
 package com.comments.server;
 
 import com.comments.server.Entity.AppUser;
+import com.comments.server.Entity.Comment;
+import com.comments.server.Entity.Mention;
+import com.comments.server.scheduler.NotificationRecoveryScheduler;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import com.comments.server.Entity.Item;
 import com.comments.server.Entity.Notification;
 import com.comments.server.enums.ItemType;
@@ -34,7 +40,7 @@ import static org.awaitility.Awaitility.await;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-@SpringBootTest
+@SpringBootTest(properties = "app.notification.consumer.enabled=true")
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
 class NotificationPipelineIT {
@@ -61,6 +67,12 @@ class NotificationPipelineIT {
 
     @Autowired
     private MockMvc mockMvc;
+
+    @Autowired
+    private JdbcTemplate jdbc;
+
+    @Autowired
+    private NotificationRecoveryScheduler recovery;
 
     @Autowired
     private ObjectMapper objectMapper;
@@ -97,13 +109,14 @@ class NotificationPipelineIT {
         greenMail.purgeEmailFromAllMailboxes();
     }
 
-    @Test
-    void createCommentWithMentions_publishesToRabbitMqAndDeliversEmailViaSmtp() throws Exception {
+    private record Fixture(AppUser alice, AppUser bob, Item item, String token) {}
+
+    private Fixture prepareDelivery(Role role) throws Exception {
         AppUser alice = new AppUser();
         alice.setUsername("alice");
         alice.setDisplayName("Alice");
         alice.setEmail("alice@example.com");
-        alice.setRole(Role.USER);
+        alice.setRole(role);
         alice.setPasswordHash(passwordEncoder.encode("Pass123!"));
         appUserRepository.save(alice);
 
@@ -131,6 +144,55 @@ class NotificationPipelineIT {
                         .content(objectMapper.writeValueAsString(Map.of("username", "alice", "password", "Pass123!"))))
                 .andReturn().getResponse().getContentAsString();
         String token = objectMapper.readTree(loginResp).get("accessToken").asText();
+        return new Fixture(alice, bob, item, token);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"manual", "recovery"})
+    void deliversExistingNotificationThroughRabbitAndSmtp(String path) throws Exception {
+        Fixture fixture = prepareDelivery(Role.ADMIN);
+        Comment comment = new Comment();
+        comment.setAuthor(fixture.alice());
+        comment.setBody("Please review @bob " + path);
+        comment.setItemId(fixture.item().getId());
+        comment.setItemType(ItemType.TASK);
+        comment = commentRepository.save(comment);
+        mentionRepository.save(new Mention(comment, fixture.bob()));
+        Notification row = new Notification(comment, fixture.bob());
+        if (path.equals("manual")) {
+            row.setStatus(NotificationStatus.FAILED);
+            row.setAttempts(3);
+            row.setLastError("SMTP unavailable");
+        }
+        Long id = notificationRepository.save(row).getId();
+        if (path.equals("manual")) {
+            mockMvc.perform(post("/api/notifications/{id}/retry", id)
+                            .header("Authorization", "Bearer " + fixture.token()))
+                    .andExpect(status().isAccepted())
+                    .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.content().string(""));
+        } else {
+            jdbc.update("UPDATE notification SET updated_at = UTC_TIMESTAMP() - INTERVAL 5 MINUTE WHERE id = ?", id);
+            recovery.recoverQueuedNotifications();
+        }
+        await().atMost(Duration.ofSeconds(15)).untilAsserted(() -> {
+            Notification delivered = notificationRepository.findById(id).orElseThrow();
+            assertThat(delivered.getStatus()).isEqualTo(NotificationStatus.SENT);
+            assertThat(delivered.getAttempts()).isZero();
+            assertThat(delivered.getLastError()).isNull();
+            assertThat(delivered.getSentAt()).isNotNull();
+            assertThat(notificationRepository.count()).isOne();
+            MimeMessage[] messages = greenMail.getReceivedMessages();
+            assertThat(messages).hasSize(1);
+            assertThat(messages[0].getAllRecipients()[0].toString()).isEqualTo("bob@example.com");
+            assertThat(GreenMailUtil.getBody(messages[0])).contains("Please review @bob " + path);
+        });
+    }
+
+    @Test
+    void createCommentWithMentions_publishesToRabbitMqAndDeliversEmailViaSmtp() throws Exception {
+        Fixture fixture = prepareDelivery(Role.USER);
+        String token = fixture.token();
+        Item item = fixture.item();
 
         // Self-mention @alice + duplicate @bob -> only 1 email to bob@example.com
         mockMvc.perform(post("/api/items/TASK/{id}/comments", item.getId())

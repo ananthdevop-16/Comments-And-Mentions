@@ -4,6 +4,14 @@ import com.comments.server.Entity.AppUser;
 import com.comments.server.Entity.Comment;
 import com.comments.server.Entity.Notification;
 import com.comments.server.Repository.NotificationRepository;
+import com.comments.server.Repository.CommentRepository;
+import com.comments.server.event.NotificationCreatedEvent;
+import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.web.server.ResponseStatusException;
+import org.springframework.http.HttpStatus;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
+import java.util.Optional;
 import com.comments.server.enums.NotificationChannel;
 import com.comments.server.enums.NotificationStatus;
 import org.junit.jupiter.api.Test;
@@ -17,6 +25,7 @@ import java.util.List;
 import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.Mockito.*;
 
@@ -26,8 +35,68 @@ class NotificationServiceTest {
     @Mock
     private NotificationRepository notificationRepository;
 
+    @Mock private CommentRepository comments;
+    @Mock private NotificationEligibility eligibility;
+    @Mock private ApplicationEventPublisher events;
+
     @InjectMocks
     private NotificationService notificationService;
+
+    private Notification lockedNotification(NotificationStatus status) {
+        Comment comment = new Comment();
+        Notification notification = new Notification(comment, new AppUser());
+        notification.setStatus(status);
+        notification.setAttempts(3);
+        notification.setLastError("SMTP unavailable");
+        when(notificationRepository.findCommentIdByNotificationId(8L)).thenReturn(Optional.of(4L));
+        when(comments.findByIdForUpdate(4L)).thenReturn(Optional.of(comment));
+        when(notificationRepository.findByIdForUpdate(8L)).thenReturn(Optional.of(notification));
+        return notification;
+    }
+
+    @Test
+    void retryLocksInWorkerOrderAndResetsFailureBeforeDispatch() {
+        Notification notification = lockedNotification(NotificationStatus.FAILED);
+        doAnswer(call -> {
+            assertThat(notification.getStatus()).isEqualTo(NotificationStatus.QUEUED);
+            assertThat(notification.getAttempts()).isZero();
+            assertThat(notification.getLastError()).isNull();
+            return null;
+        }).when(events).publishEvent(new NotificationCreatedEvent(8L));
+
+        notificationService.retryNotification(8L);
+
+        var order = inOrder(comments, notificationRepository, eligibility, events);
+        order.verify(comments).findByIdForUpdate(4L);
+        order.verify(notificationRepository).findByIdForUpdate(8L);
+        order.verify(eligibility).failureReason(notification, notification.getComment());
+        order.verify(events).publishEvent(new NotificationCreatedEvent(8L));
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = NotificationStatus.class, names = {"SENT", "QUEUED"})
+    void retryRejectsNonFailedRows(NotificationStatus status) {
+        Notification notification = lockedNotification(status);
+        assertThatThrownBy(() -> notificationService.retryNotification(8L))
+                .isInstanceOfSatisfying(ResponseStatusException.class,
+                        ex -> assertThat(ex.getStatusCode()).isEqualTo(HttpStatus.CONFLICT));
+        assertThat(notification.getStatus()).isEqualTo(status);
+        verifyNoInteractions(eligibility, events);
+    }
+
+    @Test
+    void retryRejectsIneligibleRecipientWithoutResettingFailure() {
+        Notification notification = lockedNotification(NotificationStatus.FAILED);
+        when(eligibility.failureReason(notification, notification.getComment()))
+                .thenReturn(Optional.of("Mention removed"));
+        assertThatThrownBy(() -> notificationService.retryNotification(8L))
+                .isInstanceOfSatisfying(ResponseStatusException.class,
+                        ex -> assertThat(ex.getStatusCode()).isEqualTo(HttpStatus.UNPROCESSABLE_CONTENT));
+        assertThat(notification.getAttempts()).isEqualTo(3);
+        assertThat(notification.getLastError()).isEqualTo("SMTP unavailable");
+        assertThat(notification.getStatus()).isEqualTo(NotificationStatus.FAILED);
+        verifyNoInteractions(events);
+    }
 
     @Test
     void createNotifications_emptyMentions_returnsEmptyAndSkipsRepo() {

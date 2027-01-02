@@ -590,12 +590,10 @@ public class CommentService {
             throw new CommentNotFoundException(commentId);
         }
 
-        Comment root = comment;
+        Long rootId = comment.getRoot() == null
+                ? comment.getId()
+                : comment.getRoot().getId();
 
-        while (root.getParent() != null) {
-            root = root.getParent();
-        }
-
-        return getCommentThread(root.getId());
+        return getCommentThread(rootId);
     }
 }

@@ -49,6 +49,8 @@ test.describe("Notification History Filters E2E", () => {
     await queuedOption.click();
     await page.getByRole("button", { name: "Apply filters" }).click();
 
+    await expect(page).toHaveURL(/status=QUEUED/);
+    await expect(page.getByText("No matching notifications.")).toBeVisible();
     const table = page.getByRole("table").locator("tbody");
     await expect(table.getByText("SENT")).toHaveCount(0);
     await expect(table.getByText("FAILED")).toHaveCount(0);

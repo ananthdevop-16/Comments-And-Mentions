@@ -69,7 +69,13 @@ public class SecurityConfig {
                         ).permitAll()
 
                         .requestMatchers(
+                                HttpMethod.POST,
+                                "/api/notifications/{notificationId}/retry"
+                        ).hasRole("ADMIN")
+
+                        .requestMatchers(
                                 "/api/notifications",
+                                "/api/notifications/statistics",
                                 "/api/notification-templates/**"
                         ).hasRole("ADMIN")
 

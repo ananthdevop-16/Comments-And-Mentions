@@ -8,12 +8,24 @@ import { getNotifications } from "../api/notificationsApi";
 import type { NotificationFilters } from "../types";
 import { notificationKeys } from "./notificationKeys";
 
-export function useNotifications(filters: NotificationFilters = {}) {
+export function useCanReadNotifications() {
   const token = useAuthStore((state) => state.token);
   const user = useCurrentUser();
-  const canRead =
+  return (
     !!token && !isTokenExpired(token) &&
-    user.isSuccess && user.data.role === "ADMIN";
+    user.isSuccess && user.data.role === "ADMIN"
+  );
+}
+
+export function retryNotificationQuery(failureCount: number, error: Error) {
+  if (error instanceof ApiError && (error.status === 401 || error.status === 403)) {
+    return false;
+  }
+  return failureCount < 2;
+}
+
+export function useNotifications(filters: NotificationFilters = {}, statisticsPolling = false) {
+  const canRead = useCanReadNotifications();
 
   return useQuery({
     // A disabled query can still expose cached data under an active list key.
@@ -23,14 +35,11 @@ export function useNotifications(filters: NotificationFilters = {}) {
       : skipToken,
     placeholderData: canRead ? keepPreviousData : undefined,
     staleTime: 30 * 1000,
-    retry: (failureCount, error) => {
-      if (
-        error instanceof ApiError &&
-        (error.status === 401 || error.status === 403)
-      ) {
-        return false;
-      }
-      return failureCount < 2;
-    },
+    refetchInterval: (query) =>
+      !statisticsPolling && canRead && query.state.status === "success" &&
+      query.state.data?.content.some((row) => row.status === "QUEUED")
+        ? 5000
+        : false,
+    retry: retryNotificationQuery,
   });
 }

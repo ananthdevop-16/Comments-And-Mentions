@@ -5,6 +5,7 @@ import com.comments.server.Entity.Comment;
 import com.comments.server.Entity.Notification;
 import com.comments.server.Exception.InvalidNotificationFilterException;
 import com.comments.server.Repository.NotificationRepository;
+import com.comments.server.dto.NotificationStatusCount;
 import com.comments.server.dto.response.NotificationResponse;
 import com.comments.server.dto.response.PageResponse;
 import com.comments.server.enums.NotificationChannel;
@@ -37,6 +38,52 @@ class NotificationHistoryServiceTest {
 
     @InjectMocks
     private NotificationHistoryService service;
+
+    @Test
+    void statisticsUsesUtcBoundariesAndIncludesQueuedInPercentages() {
+        Instant from = Instant.parse("2027-01-01T00:30:00+05:30");
+        Instant to = Instant.parse("2027-01-02T00:00:00Z");
+        when(notificationRepository.countByStatusForFilters(7L,
+                LocalDateTime.of(2026, 12, 31, 19, 0), LocalDateTime.of(2027, 1, 2, 0, 0)))
+                .thenReturn(List.of(
+                        new NotificationStatusCount(NotificationStatus.FAILED, 1),
+                        new NotificationStatusCount(NotificationStatus.QUEUED, 3),
+                        new NotificationStatusCount(NotificationStatus.SENT, 2)));
+
+        var result = service.getStatistics(7L, from, to);
+
+        assertThat(result.totalCount()).isEqualTo(6);
+        assertThat(result.statusCounts()).containsEntry(NotificationStatus.QUEUED, 3L)
+                .containsEntry(NotificationStatus.SENT, 2L)
+                .containsEntry(NotificationStatus.FAILED, 1L);
+        assertThat(result.sentPercentage()).isEqualByComparingTo("33.33");
+        assertThat(result.failedPercentage()).isEqualByComparingTo("16.67");
+        verifyNoMoreInteractions(notificationRepository);
+    }
+
+    @Test
+    void statisticsEmptyResultsIncludeEveryStatus() {
+        var result = service.getStatistics(null, null, null);
+
+        assertThat(result.totalCount()).isZero();
+        assertThat(result.statusCounts()).containsOnlyKeys(NotificationStatus.values());
+        assertThat(result.statusCounts().values()).containsOnly(0L);
+        assertThat(result.sentPercentage()).isZero();
+        assertThat(result.failedPercentage()).isZero();
+        verify(notificationRepository).countByStatusForFilters(null, null, null);
+    }
+
+    @Test
+    void statisticsValidatesBeforeQuerying() {
+        Instant now = Instant.EPOCH;
+        assertThatThrownBy(() -> service.getStatistics(0L, null, null))
+                .isInstanceOf(InvalidNotificationFilterException.class);
+        assertThatThrownBy(() -> service.getStatistics(null, now, now))
+                .isInstanceOf(InvalidNotificationFilterException.class);
+        assertThatThrownBy(() -> service.getStatistics(null, now, now.minusSeconds(1)))
+                .isInstanceOf(InvalidNotificationFilterException.class);
+        verifyNoInteractions(notificationRepository);
+    }
 
     @Test
     void getNotifications_validFilters_returnsMappedPage() {

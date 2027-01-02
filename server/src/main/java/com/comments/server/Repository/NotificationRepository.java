@@ -1,6 +1,7 @@
 package com.comments.server.Repository;
 
 import com.comments.server.Entity.Notification;
+import com.comments.server.dto.NotificationStatusCount;
 import com.comments.server.enums.NotificationChannel;
 import com.comments.server.enums.NotificationStatus;
 
@@ -19,6 +20,20 @@ import java.util.Optional;
 public interface NotificationRepository
         extends JpaRepository<Notification, Long>,
         JpaSpecificationExecutor<Notification> {
+
+    @Query("""
+        SELECT new com.comments.server.dto.NotificationStatusCount(n.status, COUNT(n))
+        FROM Notification n
+        WHERE (:userId IS NULL OR n.user.id = :userId)
+          AND (:fromTime IS NULL OR n.createdAt >= :fromTime)
+          AND (:toTime IS NULL OR n.createdAt < :toTime)
+        GROUP BY n.status
+        """)
+    List<NotificationStatusCount> countByStatusForFilters(
+            @Param("userId") Long userId,
+            @Param("fromTime") LocalDateTime fromTime,
+            @Param("toTime") LocalDateTime toTime
+    );
 
     boolean existsByComment_IdAndUser_IdAndChannel(
             Long commentId,
