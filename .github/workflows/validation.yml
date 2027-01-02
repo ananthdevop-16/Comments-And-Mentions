@@ -62,7 +62,7 @@ jobs:
           PR_HEAD: ${{ github.event.pull_request.head.sha }}
           PUSH_BEFORE: ${{ github.event.before }}
           PUSH_AFTER: ${{ github.event.after }}
-          VALIDATION_START: "YOUR_STARTING_COMMIT_SHA"
+          VALIDATION_START: "15d8dd50db2fa5c0ece8408cc96eba10dc0e73a1"
 
         run: |
           set -euo pipefail
