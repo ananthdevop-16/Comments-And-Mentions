@@ -28,7 +28,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import type { ItemResponse } from "../types";
 
 import type { CommentResponse } from "../../comments/types";
-
+import { useRootThread } from "../../comments/hooks/useRootThread";
 import { containsComment } from "../../comments/utils/commentTree";
 import { useInfiniteComments } from "../../comments/hooks/useInfiniteComments";
 
@@ -122,22 +122,68 @@ export default function DiscussionPage() {
 
   );
 
-  const serverComments = useMemo(
+  // const serverComments = useMemo(
+  //   () => data?.pages.flatMap((page) => page.content) ?? [],
+  //   [data]
+  // );
+
+  // const found = useMemo(
+  //   () => targetId !== undefined && containsComment(serverComments, targetId),
+  //   [serverComments, targetId]
+  // );
+  // const searching = targetId !== undefined && !found;
+
+  // useEffect(() => {
+  //   if (searching && hasNextPage && !isFetching && !isError) {
+  //     void fetchNextPage({ cancelRefetch: false });
+  //   }
+  // }, [searching, hasNextPage, isFetching, isError, fetchNextPage, data]);
+  const paginatedComments = useMemo(
     () => data?.pages.flatMap((page) => page.content) ?? [],
     [data]
   );
 
-  const found = useMemo(
-    () => targetId !== undefined && containsComment(serverComments, targetId),
-    [serverComments, targetId]
+  const foundInPages = useMemo(
+    () =>
+      targetId !== undefined &&
+      containsComment(paginatedComments, targetId),
+    [paginatedComments, targetId]
   );
-  const searching = targetId !== undefined && !found;
 
-  useEffect(() => {
-    if (searching && hasNextPage && !isFetching && !isError) {
-      void fetchNextPage({ cancelRefetch: false });
+  const rootThreadQuery = useRootThread(
+    itemType,
+    numericItemId,
+    targetId,
+    foundInPages
+  );
+
+  const targetThread = rootThreadQuery.data;
+
+  const serverComments = useMemo(() => {
+
+    if (foundInPages || !targetThread) {
+      return paginatedComments;
     }
-  }, [searching, hasNextPage, isFetching, isError, fetchNextPage, data]);
+
+    return [
+      targetThread,
+      ...paginatedComments.filter(
+        (comment) => comment.id !== targetThread.id
+      ),
+    ];
+
+  }, [paginatedComments, targetThread, foundInPages]);
+
+  //check whether the target is finally available
+  const found =
+    targetId !== undefined &&
+    containsComment(serverComments, targetId);
+
+  //Check whether the search is still running
+  const searching =
+    targetId !== undefined &&
+    !found &&
+    rootThreadQuery.isFetching;
 
   const itemCode =
     `${itemType.toUpperCase()}-${numericItemId}`;

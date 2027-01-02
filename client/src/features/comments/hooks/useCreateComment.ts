@@ -39,12 +39,14 @@ export function useCreateComment(
 
     mutationFn: ({
       request,
+      idempotencyKey,
     }: CreateCommentVariables) =>
 
       createComment(
         itemType,
         itemId,
-        request
+        request,
+        idempotencyKey
       ),
 
     retry: false,

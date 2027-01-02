@@ -4,16 +4,16 @@ import com.comments.server.dto.response.ItemResponse;
 import com.comments.server.dto.response.PageResponse;
 import com.comments.server.Service.ItemService;
 
+import com.comments.server.enums.ItemType;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 
 import lombok.RequiredArgsConstructor;
 
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.Locale;
 
 @RestController
 @RequestMapping("/api/items")
@@ -39,5 +39,20 @@ public class ItemController {
                 itemService.getItems(page, size);
 
         return ResponseEntity.ok(response);
+    }
+
+    @GetMapping("/{itemType}/{itemId}")
+    public ResponseEntity<ItemResponse> getItemById(
+            @PathVariable String itemType,
+            @PathVariable Long itemId
+    ) {
+
+        ItemType type = ItemType.valueOf(
+                itemType.toUpperCase(Locale.ROOT)
+        );
+
+        return ResponseEntity.ok(
+                itemService.getItemById(type, itemId)
+        );
     }
 }

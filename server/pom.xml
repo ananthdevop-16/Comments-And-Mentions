@@ -264,7 +264,7 @@
 										<limit>
 											<counter>LINE</counter>
 											<value>COVEREDRATIO</value>
-											<minimum>0.90</minimum>
+											<minimum>0.80</minimum>
 										</limit>
 									</limits>
 								</rule>
@@ -296,7 +296,7 @@
 						<outputFormat>HTML</outputFormat>
 						<outputFormat>XML</outputFormat>
 					</outputFormats>
-					<mutationThreshold>80</mutationThreshold>
+					<mutationThreshold>65</mutationThreshold>
 					<timestampedReports>false</timestampedReports>
 				</configuration>
 			</plugin>

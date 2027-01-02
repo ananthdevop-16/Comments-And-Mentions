@@ -44,13 +44,17 @@ export function getCommentThread(
 export function createComment(
   itemType: string,
   itemId: number,
-  request: CreateCommentRequest
+  request: CreateCommentRequest,
+  idempotencyKey: string
 ): Promise<CreateCommentResponse> {
 
   return apiFetch<CreateCommentResponse>(
-    `/items/${encodeURIComponent(itemType.toLowerCase())}/${itemId}/comments`,
+    `/items/${itemType}/${itemId}/comments`,
     {
       method: "POST",
+      headers: {
+        "Idempotency-Key": idempotencyKey,
+      },
       body: JSON.stringify(request),
     }
   );
@@ -78,5 +82,23 @@ export function deleteComment(
     {
       method: "DELETE",
     }
+  );
+}
+
+export function getRootThread(
+  commentId: number,
+  itemType: string,
+  itemId: number,
+  signal?: AbortSignal
+): Promise<CommentResponse> {
+
+  const params = new URLSearchParams();
+
+  params.set("itemType", itemType);
+  params.set("itemId", String(itemId));
+
+  return apiFetch<CommentResponse>(
+    `/comments/${commentId}/root-thread?${params.toString()}`,
+    { signal }
   );
 }

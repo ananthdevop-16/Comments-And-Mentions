@@ -11,7 +11,7 @@ import NotificationTable from "../components/NotificationTable";
 import { useNotifications } from "../hooks/useNotifications";
 import classes from "./NotificationHistoryPage.module.css";
 
-const sizes = ["10", "20", "50", "100"];
+const sizes = ["5","10", "20", "50", "100"];
 
 function validDate(date: string) {
   return !date || dayjs(date).format("YYYY-MM-DD") === date;
@@ -26,7 +26,7 @@ export default function NotificationHistoryPage() {
   const from = params.get("from") ?? "";
   const to = params.get("to") ?? "";
   const page = Number(params.get("page") ?? 1);
-  const size = params.get("size") ?? "20";
+  const size = params.get("size") ?? "5";
   const invalid =
     (!!params.get("status") && !status) ||
     (!!userId && (!Number.isSafeInteger(Number(userId)) || Number(userId) <= 0)) ||

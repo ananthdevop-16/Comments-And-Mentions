@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 
 import {
   Alert,
@@ -15,6 +15,8 @@ import { useCreateComment } from "../hooks/useCreateComment";
 import MentionTextarea from "../../mentions/components/MentionTextarea";
 
 import classes from "./CommentComposer.module.css";
+
+import type { CreateCommentVariables } from "../types";
 
 interface CommentComposerProps {
   itemType: string;
@@ -38,6 +40,14 @@ export default function CommentComposer({
 
   const [body, setBody] = useState("");
 
+  const submission = useRef<{
+    itemType: string;
+    itemId: number;
+    variables: CreateCommentVariables;
+  } | null>(null);
+
+  const submitting = useRef(false);
+
   const createMutation = useCreateComment(
     itemType,
     itemId
@@ -53,23 +63,84 @@ export default function CommentComposer({
     ? createMutation.error.errors.find(({ field }) => field === "body")?.message
     : undefined;
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (!isValid || createMutation.isPending) return;
+  // function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  //   event.preventDefault();
+  //   if (!isValid || createMutation.isPending) return;
 
-    createMutation.mutate(
-      {
-        tempId: generateTemporaryId(),
-        createdAt: new Date().toISOString(),
-        request: { body: body.trim(), parentId },
+  //   createMutation.mutate(
+  //     {
+  //       tempId: generateTemporaryId(),
+  //       createdAt: new Date().toISOString(),
+  //       request: { body: body.trim(), parentId },
+  //     },
+  //     {
+  //       onSuccess: () => {
+  //         setBody("");
+  //         onSuccess?.();
+  //       },
+  //     }
+  //   );
+  // }
+  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+
+    event.preventDefault();
+
+    if (
+      !isValid ||
+      createMutation.isPending ||
+      submitting.current
+    ) {
+      return;
+    }
+
+    const request = {
+      body: body.trim(),
+      parentId,
+    };
+
+    const previous = submission.current;
+
+    const isSameSubmission =
+      previous !== null &&
+      previous.itemType === itemType &&
+      previous.itemId === itemId &&
+      previous.variables.request.body === request.body &&
+      previous.variables.request.parentId === request.parentId;
+
+    const variables: CreateCommentVariables =
+      isSameSubmission
+        ? previous.variables
+        : {
+            tempId: generateTemporaryId(),
+            createdAt: new Date().toISOString(),
+            idempotencyKey: crypto.randomUUID(),
+            request,
+          };
+
+    submission.current = {
+      itemType,
+      itemId,
+      variables,
+    };
+
+    submitting.current = true;
+
+    createMutation.mutate(variables, {
+
+      onSuccess: () => {
+
+        submission.current = null;
+
+        setBody("");
+
+        onSuccess?.();
       },
-      {
-        onSuccess: () => {
-          setBody("");
-          onSuccess?.();
-        },
-      }
-    );
+
+      onSettled: () => {
+        submitting.current = false;
+      },
+
+    });
   }
 
   return (

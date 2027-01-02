@@ -1,5 +1,7 @@
 package com.comments.server.Controller;
 
+import com.comments.server.Security.CurrentUser;
+import com.comments.server.Service.IdempotencyService;
 import com.comments.server.dto.request.CreateCommentRequest;
 import com.comments.server.dto.request.UpdateCommentRequest;
 import com.comments.server.dto.response.CommentResponse;
@@ -18,6 +20,7 @@ import lombok.RequiredArgsConstructor;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.Locale;
@@ -29,9 +32,11 @@ public class CommentController {
 
     private final CommentService commentService;
 
+    private final IdempotencyService idempotencyService;
+
+    private final CurrentUser currentUser;
 
     // 1. Create comment
-
     @PostMapping("/items/{type}/{id}/comments")
     public ResponseEntity<CreateCommentResponse> createComment(
 
@@ -41,14 +46,30 @@ public class CommentController {
             @Positive(message = "Item ID must be positive")
             Long itemId,
 
-            @Valid @RequestBody CreateCommentRequest request
+            @Valid @RequestBody CreateCommentRequest request,
+
+            @RequestHeader("Idempotency-Key") String idempotencyKey
+
     ) {
 
+//        CreateCommentResponse response =
+//                commentService.createComment(
+//                        parseItemType(type),
+//                        itemId,
+//                        request
+//                );
         CreateCommentResponse response =
-                commentService.createComment(
+                idempotencyService.execute(
+                        currentUser.getUserId(),
+                        idempotencyKey,
                         parseItemType(type),
                         itemId,
-                        request
+                        request,
+                        () -> commentService.createComment(
+                                parseItemType(type),
+                                itemId,
+                                request
+                        )
                 );
 
         return ResponseEntity
@@ -155,5 +176,25 @@ public class CommentController {
 
             throw new InvalidItemTypeException(type);
         }
+    }
+
+    @GetMapping("/comments/{commentId}/root-thread")
+    public ResponseEntity<CommentResponse> getRootThread(
+            @PathVariable Long commentId,
+            @RequestParam String itemType,
+            @RequestParam Long itemId
+    ) {
+
+        ItemType type = ItemType.valueOf(
+                itemType.toUpperCase(Locale.ROOT)
+        );
+
+        return ResponseEntity.ok(
+                commentService.getRootThread(
+                        commentId,
+                        type,
+                        itemId
+                )
+        );
     }
 }

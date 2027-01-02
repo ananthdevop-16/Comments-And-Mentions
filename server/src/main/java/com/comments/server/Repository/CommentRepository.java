@@ -72,4 +72,9 @@ public interface CommentRepository
     Optional<Comment> findByIdForUpdate(
             @Param("commentId") Long commentId
     );
+
+    long countByItemTypeAndItemIdAndDeletedFalse(
+            ItemType itemType,
+            Long itemId
+    );
 }

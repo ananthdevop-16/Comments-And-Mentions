@@ -12,6 +12,9 @@ export const mentionKeys = {
   resolve: (username: string) =>
     [...mentionKeys.all, "resolve", username.toLowerCase()] as const,
 
+  resolveBatch: (usernames: string[]) =>
+    [...mentionKeys.all, "resolve-batch", usernames] as const,
+  
   search: (query: string) =>
     [...mentionKeys.all, "search", query] as const,
 

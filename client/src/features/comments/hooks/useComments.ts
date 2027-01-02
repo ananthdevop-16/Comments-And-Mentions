@@ -40,6 +40,19 @@ export const commentKeys = {
   thread: (commentId: number) =>
     [...commentKeys.threads(), commentId] as const,
 
+  rootThread: (
+    itemType: string,
+    itemId: number,
+    commentId: number | undefined
+  ) =>
+    [
+      ...commentKeys.threads(),
+      "root",
+      itemType.toLowerCase(),
+      itemId,
+      commentId,
+    ] as const,
+
 };
 
 export function useComments(

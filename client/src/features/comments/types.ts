@@ -39,6 +39,7 @@ export interface CreateCommentResponse {
 
 export interface CreateCommentVariables {
   tempId: number;
+  idempotencyKey: string;
   createdAt: string;
   request: CreateCommentRequest;
 }

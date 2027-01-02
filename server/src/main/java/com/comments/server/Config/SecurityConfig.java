@@ -78,7 +78,8 @@ public class SecurityConfig {
                                 "/api/items/**",
                                 "/api/comments/**",
                                 "/api/users",
-                                "/api/users/me"
+                                "/api/users/me",
+                                "/api/users/resolve"
                         ).hasAnyRole("USER", "ADMIN")
 
                         .anyRequest().denyAll()

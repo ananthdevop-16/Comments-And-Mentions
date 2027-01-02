@@ -1,4 +1,5 @@
 import { apiFetch } from "../../../api/client";
+import { ApiError } from "../../../api/errors";
 
 import type { PageResponse } from "../../../api/types";
 
@@ -23,48 +24,67 @@ export function getItems(
   );
 }
 
+// export async function getItemById(
+//   itemType: string,
+//   itemId: number,
+//   signal?: AbortSignal
+// ): Promise<ItemResponse | null> {
+
+//   let page = 0;
+
+//   const size = 20;
+
+//   while (true) {
+
+//     const response = await getItems(
+//       {
+//         page,
+//         size,
+//       },
+//       signal
+//     );
+
+//     const item = response.content.find(
+//       (item) =>
+
+//         item.id === itemId &&
+
+//         item.type.toLowerCase() ===
+//           itemType.toLowerCase()
+
+//     );
+
+//     if (item) {
+//       return item;
+//     }
+
+//     if (
+//       response.last ||
+//       page + 1 >= response.totalPages
+//     ) {
+//       return null;
+//     }
+
+//     page++;
+
+//   }
+// }
+
 export async function getItemById(
   itemType: string,
   itemId: number,
   signal?: AbortSignal
 ): Promise<ItemResponse | null> {
-
-  let page = 0;
-
-  const size = 20;
-
-  while (true) {
-
-    const response = await getItems(
-      {
-        page,
-        size,
-      },
-      signal
+  try {
+    return await apiFetch<ItemResponse>(
+      `/items/${itemType}/${itemId}`,
+      { signal }
     );
-
-    const item = response.content.find(
-      (item) =>
-
-        item.id === itemId &&
-
-        item.type.toLowerCase() ===
-          itemType.toLowerCase()
-
-    );
-
-    if (item) {
-      return item;
-    }
-
-    if (
-      response.last ||
-      page + 1 >= response.totalPages
-    ) {
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 404) {
       return null;
     }
 
-    page++;
-
+    throw error;
   }
 }

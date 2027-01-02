@@ -571,4 +571,31 @@ public class CommentService {
                 user.getDisplayName()
         );
     }
+
+    @Transactional(readOnly = true)
+    public CommentResponse getRootThread(
+            Long commentId,
+            ItemType itemType,
+            Long itemId
+    ) {
+
+        Comment comment = commentRepository
+                .findById(commentId)
+                .orElseThrow(() ->
+                        new CommentNotFoundException(commentId)
+                );
+
+        if (comment.getItemType() != itemType ||
+                !comment.getItemId().equals(itemId)) {
+            throw new CommentNotFoundException(commentId);
+        }
+
+        Comment root = comment;
+
+        while (root.getParent() != null) {
+            root = root.getParent();
+        }
+
+        return getCommentThread(root.getId());
+    }
 }

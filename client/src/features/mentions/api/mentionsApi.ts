@@ -24,47 +24,62 @@ export function searchUsers(
   );
 }
 
-export async function isKnownUsername(
-  username: string,
+// export async function isKnownUsername(
+//   username: string,
+//   signal?: AbortSignal
+// ): Promise<boolean> {
+
+//   let page = 0;
+
+//   const normalizedUsername =
+//     username.toLowerCase();
+
+//   while (true) {
+
+//     const result = await searchUsers(
+//       {
+//         q: username,
+//         page,
+//         size: 20,
+//       },
+//       signal
+//     );
+
+//     const exists = result.content.some(
+//       (user) =>
+
+//         user.username.toLowerCase() ===
+//         normalizedUsername
+
+//     );
+
+//     if (exists) {
+//       return true;
+//     }
+
+//     if (
+//       result.last ||
+//       page + 1 >= result.totalPages
+//     ) {
+//       return false;
+//     }
+
+//     page++;
+
+//   }
+// }
+export async function resolveUsernames(
+  usernames: string[],
   signal?: AbortSignal
-): Promise<boolean> {
+): Promise<string[]> {
 
-  let page = 0;
+  const response = await apiFetch<{
+    usernames: string[];
+  }>("/users/resolve", {
+    method: "POST",
+    body: JSON.stringify({ usernames }),
+    signal,
+  });
 
-  const normalizedUsername =
-    username.toLowerCase();
-
-  while (true) {
-
-    const result = await searchUsers(
-      {
-        q: username,
-        page,
-        size: 20,
-      },
-      signal
-    );
-
-    const exists = result.content.some(
-      (user) =>
-
-        user.username.toLowerCase() ===
-        normalizedUsername
-
-    );
-
-    if (exists) {
-      return true;
-    }
-
-    if (
-      result.last ||
-      page + 1 >= result.totalPages
-    ) {
-      return false;
-    }
-
-    page++;
-
-  }
+  return response.usernames;
 }

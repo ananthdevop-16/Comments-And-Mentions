@@ -1,9 +1,12 @@
 package com.comments.server.Controller;
 
+import com.comments.server.dto.request.ResolveUsernamesRequest;
 import com.comments.server.dto.response.PageResponse;
+import com.comments.server.dto.response.ResolveUsernamesResponse;
 import com.comments.server.dto.response.UserResponse;
 import com.comments.server.Service.UserService;
 
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.Size;
@@ -12,10 +15,7 @@ import lombok.RequiredArgsConstructor;
 
 import org.springframework.http.CacheControl;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 import com.comments.server.dto.response.CurrentUserResponse;
 
 @RestController
@@ -66,5 +66,15 @@ public class UserController {
         return ResponseEntity.ok()
                 .cacheControl(CacheControl.noStore())
                 .body(userService.getCurrentUser());
+    }
+
+    @PostMapping("/resolve")
+    public ResponseEntity<ResolveUsernamesResponse> resolveUsernames(
+            @Valid @RequestBody ResolveUsernamesRequest request
+    ) {
+
+        return ResponseEntity.ok(
+                userService.resolveUsernames(request)
+        );
     }
 }

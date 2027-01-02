@@ -1,8 +1,10 @@
 package com.comments.server.Service;
 
 import com.comments.server.Security.CurrentUser;
+import com.comments.server.dto.request.ResolveUsernamesRequest;
 import com.comments.server.dto.response.CurrentUserResponse;
 import com.comments.server.dto.response.PageResponse;
+import com.comments.server.dto.response.ResolveUsernamesResponse;
 import com.comments.server.dto.response.UserResponse;
 import com.comments.server.Entity.AppUser;
 import com.comments.server.Repository.AppUserRepository;
@@ -17,6 +19,9 @@ import org.springframework.data.domain.Sort;
 import org.springframework.security.oauth2.server.resource.InvalidBearerTokenException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
+import java.util.Locale;
 
 @Service
 @RequiredArgsConstructor
@@ -95,5 +100,27 @@ public class UserService {
                 user.getUsername(),
                 user.getDisplayName()
         );
+    }
+
+    @Transactional(readOnly = true)
+    public ResolveUsernamesResponse resolveUsernames(
+            ResolveUsernamesRequest request
+    ) {
+
+        List<String> usernames = request.usernames()
+                .stream()
+                .map(username -> username.trim()
+                        .toLowerCase(Locale.ROOT))
+                .distinct()
+                .toList();
+
+        List<String> existingUsernames = appUserRepository
+                .findExistingUsernames(usernames)
+                .stream()
+                .map(username -> username.toLowerCase(Locale.ROOT))
+                .distinct()
+                .toList();
+
+        return new ResolveUsernamesResponse(existingUsernames);
     }
 }
